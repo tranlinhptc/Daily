@@ -22,6 +22,7 @@
   .btn{background:#1a56db;color:#fff;border:0;padding:13px;border-radius:8px;font-weight:600;width:100%;margin-top:14px;cursor:pointer;text-align:center}
   .btn.sec{background:#fff;color:#1a56db;border:1px solid #1a56db}
   .btn.green{background:#16a34a}
+  .btn.warning{background:#f59e0b}
   .btn:active{opacity:.8}
   .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-top:14px}
   .kv{display:flex;padding:6px 0;border-bottom:1px dashed #eef1f6;font-size:14px}
@@ -44,7 +45,6 @@
 </nav>
 
 <main>
-  <!-- FORM THÊM / SỬA -->
   <section id="form" class="pane on">
     <div class="row">
       <div style="flex:2">
@@ -52,7 +52,7 @@
         <input id="ten" placeholder="VD: Máy khoan Bosch">
       </div>
       <div style="flex:1">
-        <label>Mã *</label>
+        <label>Mã CCDC *</label>
         <input id="ma" placeholder="Mã QR">
       </div>
     </div>
@@ -61,6 +61,10 @@
     </div>
 
     <div class="row">
+      <div><label>Bộ phận SD</label><input id="boPhan"></div>
+      <div><label>ĐVT</label><input id="dvt" placeholder="Cái, Bộ..."></div>
+    </div>
+    <div class="row">
       <div><label>Số lượng</label><input id="sl" type="number" value="1"></div>
       <div><label>Đơn giá</label><input id="dg" type="number" value="0"></div>
     </div>
@@ -68,25 +72,13 @@
     <input id="ngay" type="date">
     <label>Ghi chú</label>
     <textarea id="ghichu" rows="2"></textarea>
-    
-    <div class="row">
-      <div><label>TT1</label><input id="tt1"></div>
-      <div><label>TT2</label><input id="tt2"></div>
-    </div>
-    <div class="row">
-      <div><label>TT3</label><input id="tt3"></div>
-      <div><label>TT4</label><input id="tt4"></div>
-    </div>
-    <label>TT5</label><input id="tt5">
 
-    <!-- PHẦN ẢNH -->
     <label>Hình ảnh CCDC</label>
     <input type="file" id="imgFile" accept="image/*" onchange="previewImage(this)">
     <img id="imgPreview" class="img-preview">
-    <input type="hidden" id="oldImgUrl"> <!-- Lưu link ảnh cũ nếu đang sửa -->
 
     <button class="btn green" id="btnSave" onclick="saveItem(false)">💾 Lưu Mới</button>
-    <button class="btn" id="btnUpdate" onclick="saveItem(true)" style="display:none;background:#f59e0b">🔄 Cập Nhật Thay Đổi</button>
+    <button class="btn warning" id="btnUpdate" onclick="saveItem(true)" style="display:none">🔄 Cập Nhật Thay Đổi</button>
     
     <div id="msg"></div>
     
@@ -96,7 +88,6 @@
     </div>
   </section>
 
-  <!-- QUÉT -->
   <section id="scan" class="pane">
     <button class="btn" id="startScan" onclick="startScan()">📷 Bật camera quét</button>
     <button class="btn sec" onclick="stopScan()">Tắt camera</button>
@@ -109,7 +100,6 @@
     <div id="result"></div>
   </section>
 
-  <!-- DANH SÁCH -->
   <section id="list" class="pane">
     <input id="search" placeholder="🔍 Tìm theo tên hoặc mã..." oninput="renderList()">
     <div id="listBody" class="muted">Đang tải...</div>
@@ -117,11 +107,27 @@
 </main>
 
 <script>
-let items = [], qrInstance = null, scanner = null;
-let currentImageBase64 = null; // Lưu ảnh mới chọn để upload
-let currentImageUrl = ''; // Lưu link ảnh cũ (nếu có)
+// =========================================================
+// DÁN LINK WEB APP (.exec) CỦA MÀY VÀO ĐÂY
+// =========================================================
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx5AQ1W_Hxw771x3QMId7fi9OKWNVkaeaQHrAppNt9WRFvj1JaDTo25K7TA2C7Weq-j/exec'; 
 
-// Chuyển Tab
+let items = [], qrInstance = null, scanner = null;
+let currentImageBase64 = null; 
+let currentImageUrl = ''; 
+
+// Hàm gọi API (dùng fetch thay cho google.script.run)
+async function callApi(funcName, args = []) {
+  const payload = { action: funcName, args: args };
+  const response = await fetch(WEB_APP_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (result.error) throw new Error(result.error);
+  return result.data;
+}
+
 document.querySelectorAll('nav button').forEach(b=>{
   b.onclick = ()=>{
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
@@ -141,15 +147,15 @@ function showMsg(txt, ok=true){
   if(ok) setTimeout(()=>{el.textContent='';el.className='';}, 4000);
 }
 
-function genCode(){
-  google.script.run.withSuccessHandler(c=>{
-    document.getElementById('ma').value=c;
+async function genCode(){
+  try {
+    const c = await callApi('nextCode');
+    document.getElementById('ma').value = c;
     document.getElementById('btnSave').style.display = 'block';
     document.getElementById('btnUpdate').style.display = 'none';
-  }).nextCode();
+  } catch(e) { showMsg('Lỗi: ' + e.message, false); }
 }
 
-// --- XỬ LÝ ẢNH ---
 function previewImage(input) {
   if (input.files && input.files[0]) {
     const file = input.files[0];
@@ -157,7 +163,6 @@ function previewImage(input) {
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
-        // Nén ảnh bằng Canvas để giảm dung lượng gửi lên
         const canvas = document.createElement('canvas');
         const MAX_WIDTH = 800;
         const scaleSize = MAX_WIDTH / img.width;
@@ -165,8 +170,6 @@ function previewImage(input) {
         canvas.height = img.height * scaleSize;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        
-        // Xuất ra base64 với chất lượng 0.7
         const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
         currentImageBase64 = dataUrl.split(',')[1]; 
         
@@ -180,21 +183,17 @@ function previewImage(input) {
   }
 }
 
-// --- LƯU / CẬP NHẬT ---
-function saveItem(isUpdate){
+async function saveItem(isUpdate){
   const d = {
-    ten:   document.getElementById('ten').value.trim(),
-    ma:    document.getElementById('ma').value.trim(),
+    ten: document.getElementById('ten').value.trim(),
+    ma: document.getElementById('ma').value.trim(),
+    boPhan: document.getElementById('boPhan').value.trim(),
+    dvt: document.getElementById('dvt').value.trim(),
     soLuong: document.getElementById('sl').value,
-    donGia:  document.getElementById('dg').value,
+    donGia: document.getElementById('dg').value,
     ngayCap: document.getElementById('ngay').value,
-    ghiChu:  document.getElementById('ghichu').value,
-    tt1: document.getElementById('tt1').value,
-    tt2: document.getElementById('tt2').value,
-    tt3: document.getElementById('tt3').value,
-    tt4: document.getElementById('tt4').value,
-    tt5: document.getElementById('tt5').value,
-    hinhAnh: '' // Sẽ được xử lý bên dưới
+    ghiChu: document.getElementById('ghichu').value,
+    hinhAnh: ''
   };
   if(!d.ten || !d.ma) return showMsg('Nhập đủ Tên và Mã đã!', false);
 
@@ -202,36 +201,28 @@ function saveItem(isUpdate){
   document.getElementById('btnSave').disabled = true;
   document.getElementById('btnUpdate').disabled = true;
 
-  // Hàm gọi lưu vào sheet
-  const doSave = (imageUrl) => {
-    d.hinhAnh = imageUrl;
-    const runner = google.script.run
-      .withSuccessHandler(r=>{
-        showMsg(isUpdate ? '✅ Đã cập nhật: ' + r.ma : '✅ Đã lưu mới: ' + r.ma);
-        if(!isUpdate) showQR(r.ma);
-        document.getElementById('btnSave').disabled = false;
-        document.getElementById('btnUpdate').disabled = false;
-        if(isUpdate) document.querySelector('nav button[data-t="scan"]').click();
-      })
-      .withFailureHandler(e=>{
-        showMsg('❌ ' + e.message, false);
-        document.getElementById('btnSave').disabled = false;
-        document.getElementById('btnUpdate').disabled = false;
-      });
-      
-    if(isUpdate) runner.updateItem(d);
-    else runner.addItem(d);
-  };
+  try {
+    if (currentImageBase64) {
+      showMsg('Đang upload ảnh...');
+      const url = await callApi('uploadImage', [currentImageBase64, d.ma + '_' + Date.now() + '.jpg']);
+      d.hinhAnh = url;
+    } else {
+      d.hinhAnh = currentImageUrl;
+    }
 
-  // Nếu có chọn ảnh mới -> Upload trước
-  if (currentImageBase64) {
-    showMsg('Đang upload ảnh...');
-    google.script.run
-      .withSuccessHandler(url => doSave(url))
-      .withFailureHandler(e => showMsg('Lỗi ảnh: ' + e.message, false))
-      .uploadImage(currentImageBase64, d.ma + '_' + Date.now() + '.jpg');
-  } else {
-    doSave(currentImageUrl); // Dùng ảnh cũ (nếu có)
+    if (isUpdate) await callApi('updateItem', [d]);
+    else await callApi('addItem', [d]);
+
+    showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
+    if(!isUpdate) showQR(d.ma);
+    
+    document.getElementById('btnSave').disabled = false;
+    document.getElementById('btnUpdate').disabled = false;
+    if(isUpdate) document.querySelector('nav button[data-t="scan"]').click();
+  } catch(e) {
+    showMsg('❌ ' + e.message, false);
+    document.getElementById('btnSave').disabled = false;
+    document.getElementById('btnUpdate').disabled = false;
   }
 }
 
@@ -259,20 +250,16 @@ function resetForm(){
   currentImageUrl = '';
 }
 
-// Điền form khi tìm thấy
 function fillForm(item, isEditMode) {
   resetForm();
-  document.getElementById('ten').value = item['Tên'] || '';
-  document.getElementById('ma').value = item['Mã'] || '';
+  document.getElementById('ten').value = item['Tên CCDC'] || '';
+  document.getElementById('ma').value = item['Mã CCDC'] || '';
+  document.getElementById('boPhan').value = item['Bộ phận SD'] || '';
+  document.getElementById('dvt').value = item['ĐVT'] || '';
   document.getElementById('sl').value = item['Số lượng'] || 0;
   document.getElementById('dg').value = item['Đơn giá'] || 0;
   document.getElementById('ngay').value = item['Ngày cấp'] || '';
   document.getElementById('ghichu').value = item['Ghi chú'] || '';
-  document.getElementById('tt1').value = item['TT1'] || '';
-  document.getElementById('tt2').value = item['TT2'] || '';
-  document.getElementById('tt3').value = item['TT3'] || '';
-  document.getElementById('tt4').value = item['TT4'] || '';
-  document.getElementById('tt5').value = item['TT5'] || '';
   
   currentImageUrl = item['Hình ảnh'] || '';
   if(currentImageUrl) {
@@ -285,11 +272,10 @@ function fillForm(item, isEditMode) {
     document.getElementById('btnSave').style.display = 'none';
     document.getElementById('btnUpdate').style.display = 'block';
     document.querySelector('nav button[data-t="form"]').click();
-    showMsg('Đang sửa thông tin mã: ' + item['Mã']);
+    showMsg('Đang sửa thông tin: ' + item['Tên CCDC']);
   }
 }
 
-// ---- QUÉT ----
 function startScan(){
   if (scanner) return;
   scanner = new Html5Qrcode("reader");
@@ -299,7 +285,7 @@ function startScan(){
     txt => {
       stopScan();
       document.getElementById('manual').value = txt;
-      lookup(txt, true); // true = quét xong tự nhảy qua form
+      lookup(txt, true); 
     },
     ()=>{}
   ).catch(e => alert('Không mở được camera: ' + e));
@@ -308,25 +294,25 @@ function stopScan(){
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
 }
 
-function lookup(code, autoEdit=false){
+async function lookup(code, autoEdit=false){
   const ma = code || document.getElementById('manual').value.trim();
   const box = document.getElementById('result');
   if(!ma) return;
   box.innerHTML = '<div class="muted">Đang tra...</div>';
   
-  google.script.run.withSuccessHandler(item=>{
+  try {
+    const item = await callApi('findItem', [ma]);
     if(!item){
       box.innerHTML = '<div class="err">Không tìm thấy mã: ' + ma + '</div>';
       return;
     }
     
-    // Nếu quét tự động, điền vào form luôn
     if (autoEdit) {
       fillForm(item, true);
       return;
     }
     
-    const fields = ['Tên','Mã','Số lượng','Đơn giá','Ngày cấp','Ghi chú','TT1','TT2','TT3','TT4','TT5'];
+    const fields = ['Tên CCDC','Mã CCDC','Bộ phận SD','ĐVT','Số lượng','Đơn giá','Thành tiền','Ngày cấp','Ghi chú'];
     let html = '<div class="card">';
     html += fields.filter(f=>item[f]!=='' && item[f]!=null)
       .map(f=>`<div class="kv"><b>${f}</b><span>${item[f]}</span></div>`).join('');
@@ -335,37 +321,39 @@ function lookup(code, autoEdit=false){
       html += `<div style="margin-top:10px"><img src="${item['Hình ảnh']}" style="max-width:100%;border-radius:8px"></div>`;
     }
     
-    // Thêm nút Sửa
     html += `<button class="btn" onclick='editItem(${JSON.stringify(item)})'>✏️ Sửa thông tin này</button>`;
     html += '</div>';
     box.innerHTML = html;
-  }).withFailureHandler(e=>box.innerHTML='<div class="err">'+e.message+'</div>')
-    .findItem(ma);
+  } catch(e) {
+    box.innerHTML = '<div class="err">' + e.message + '</div>';
+  }
 }
 
-function editItem(item){
-  fillForm(item, true);
-}
+function editItem(item){ fillForm(item, true); }
 
-// ---- DANH SÁCH ----
-function loadList(){
-  google.script.run.withSuccessHandler(data=>{
-    items = data;
+async function loadList(){
+  const body = document.getElementById('listBody');
+  body.innerHTML = '<div class="muted">Đang tải...</div>';
+  try {
+    items = await callApi('listItems');
     renderList();
-  }).listItems();
+  } catch(e) {
+    body.innerHTML = '<div class="err">Lỗi: ' + e.message + '</div>';
+  }
 }
+
 function renderList(){
   const q = (document.getElementById('search').value || '').toLowerCase();
   const body = document.getElementById('listBody');
   const filt = items.filter(i =>
-    String(i['Tên']||'').toLowerCase().includes(q) ||
-    String(i['Mã']||'').toLowerCase().includes(q));
+    String(i['Tên CCDC']||'').toLowerCase().includes(q) ||
+    String(i['Mã CCDC']||'').toLowerCase().includes(q));
   if(!filt.length){ body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
   body.innerHTML = '<div class="card">' + filt.map(i=>`
-    <div class="kv" onclick="lookup('${i['Mã']}');document.querySelector('nav button[data-t=scan]').click()">
-      <b style="width:auto;flex:1"><span style="color:#1a56db;font-family:monospace">${i['Mã']}</span><br>
-      <span style="color:#111;font-weight:500">${i['Tên']}</span></b>
-      <span style="flex:none;color:#64748b">SL: ${i['Số lượng']}</span>
+    <div class="kv" onclick="lookup('${i['Mã CCDC']}');document.querySelector('nav button[data-t=scan]').click()">
+      <b style="width:auto;flex:1"><span style="color:#1a56db;font-family:monospace">${i['Mã CCDC']}</span><br>
+      <span style="color:#111;font-weight:500">${i['Tên CCDC']}</span></b>
+      <span style="flex:none;color:#64748b">SL: ${i['Số lượng']} ${i['ĐVT']||''}</span>
     </div>`).join('') + '</div>';
 }
 </script>

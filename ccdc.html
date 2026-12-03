@@ -423,7 +423,7 @@ async function lookup(id){
     html += `<div class="kv"><b>Đơn giá</b><span>${formatMoney(item['Đơn giá'])} đ</span></div>`;
     html += `<div class="kv"><b>Giá trị còn lại</b><span>${formatMoney(item['Giá trị còn lại'])} đ</span></div>`;
     html += `<div class="kv"><b>Tình trạng</b><span>${item['Tình trạng']||'---'}</span></div>`;
-       html += `<div class="kv"><b>Nam cap</b><span>${item['Ngày xuất kho']||'---'}</span></div>`;
+       html += `<div class="kv"><b>Năm sử dụng</b><span>${item['Ngày xuất kho']||'---'}</span></div>`;
 
       
     if(item['Hình ảnh']) {

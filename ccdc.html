@@ -46,18 +46,21 @@
 
 <main>
   <section id="form" class="pane on">
+    <label>ID (Mã QR) *</label>
+    <div class="row">
+      <input id="id" placeholder="Nhập hoặc tự sinh...">
+      <button class="btn sec" style="margin-top:0;padding:8px;flex:0 0 100px" onclick="genId()">Tự sinh</button>
+    </div>
+
     <div class="row">
       <div style="flex:2">
         <label>Tên CCDC *</label>
         <input id="ten" placeholder="VD: Máy khoan Bosch">
       </div>
       <div style="flex:1">
-        <label>Mã CCDC *</label>
-        <input id="ma" placeholder="Mã QR">
+        <label>Mã CCDC</label>
+        <input id="ma" placeholder="Mã nội bộ">
       </div>
-    </div>
-    <div class="row" style="margin-top:5px;">
-       <button class="btn sec" style="margin-top:0;padding:8px" onclick="genCode()">Tự sinh mã</button>
     </div>
 
     <div class="row">
@@ -92,9 +95,9 @@
     <button class="btn" id="startScan" onclick="startScan()">📷 Bật camera quét</button>
     <button class="btn sec" onclick="stopScan()">Tắt camera</button>
     <div id="reader"></div>
-    <label style="margin-top:16px">Hoặc nhập mã tay</label>
+    <label style="margin-top:16px">Hoặc nhập ID tay</label>
     <div class="row">
-      <input id="manual" placeholder="CCDC-20250101-001">
+      <input id="manual" placeholder="Nhập ID...">
       <button class="btn" style="margin:0;flex:0 0 80px;background:#16a34a" onclick="lookup()">Tra</button>
     </div>
     <div id="result"></div>
@@ -110,18 +113,16 @@
 // =========================================================
 // DÁN LINK WEB APP (.exec) CỦA MÀY VÀO ĐÂY
 // =========================================================
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx5AQ1W_Hxw771x3QMId7fi9OKWNVkaeaQHrAppNt9WRFvj1JaDTo25K7TA2C7Weq-j/exec'; 
+const WEB_APP_URL = 'https://script.google.com/macros/s/...../exec'; 
 
 let items = [], qrInstance = null, scanner = null;
 let currentImageBase64 = null; 
 let currentImageUrl = ''; 
 
-// Hàm gọi API (dùng fetch thay cho google.script.run)
 async function callApi(funcName, args = []) {
-  const payload = { action: funcName, args: args };
   const response = await fetch(WEB_APP_URL, {
     method: 'POST',
-    body: JSON.stringify(payload)
+    body: JSON.stringify({ action: funcName, args: args })
   });
   const result = await response.json();
   if (result.error) throw new Error(result.error);
@@ -136,7 +137,7 @@ document.querySelectorAll('nav button').forEach(b=>{
     document.getElementById(b.dataset.t).classList.add('on');
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
-    if (b.dataset.t === 'form' && !document.getElementById('ma').value) resetForm();
+    if (b.dataset.t === 'form' && !document.getElementById('id').value) resetForm();
   };
 });
 
@@ -147,13 +148,13 @@ function showMsg(txt, ok=true){
   if(ok) setTimeout(()=>{el.textContent='';el.className='';}, 4000);
 }
 
-async function genCode(){
-  try {
-    const c = await callApi('nextCode');
-    document.getElementById('ma').value = c;
-    document.getElementById('btnSave').style.display = 'block';
-    document.getElementById('btnUpdate').style.display = 'none';
-  } catch(e) { showMsg('Lỗi: ' + e.message, false); }
+function genId(){
+  // Tạo UUID v4 đơn giản
+  const uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    let r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+  document.getElementById('id').value = uuid;
 }
 
 function previewImage(input) {
@@ -185,6 +186,7 @@ function previewImage(input) {
 
 async function saveItem(isUpdate){
   const d = {
+    id: document.getElementById('id').value.trim(),
     ten: document.getElementById('ten').value.trim(),
     ma: document.getElementById('ma').value.trim(),
     boPhan: document.getElementById('boPhan').value.trim(),
@@ -195,7 +197,7 @@ async function saveItem(isUpdate){
     ghiChu: document.getElementById('ghichu').value,
     hinhAnh: ''
   };
-  if(!d.ten || !d.ma) return showMsg('Nhập đủ Tên và Mã đã!', false);
+  if(!d.ten) return showMsg('Nhập Tên CCDC!', false);
 
   showMsg('Đang xử lý...');
   document.getElementById('btnSave').disabled = true;
@@ -204,17 +206,22 @@ async function saveItem(isUpdate){
   try {
     if (currentImageBase64) {
       showMsg('Đang upload ảnh...');
-      const url = await callApi('uploadImage', [currentImageBase64, d.ma + '_' + Date.now() + '.jpg']);
+      const url = await callApi('uploadImage', [currentImageBase64, (d.id || 'new') + '_' + Date.now() + '.jpg']);
       d.hinhAnh = url;
     } else {
       d.hinhAnh = currentImageUrl;
     }
 
-    if (isUpdate) await callApi('updateItem', [d]);
-    else await callApi('addItem', [d]);
+    let res;
+    if (isUpdate) res = await callApi('updateItem', [d]);
+    else res = await callApi('addItem', [d]); // Backend trả về ID (tự sinh nếu trống)
 
     showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
-    if(!isUpdate) showQR(d.ma);
+    
+    if(!isUpdate) {
+      document.getElementById('id').value = res.id; // Hiển thị lại ID nếu được tự sinh
+      showQR(res.id);
+    }
     
     document.getElementById('btnSave').disabled = false;
     document.getElementById('btnUpdate').disabled = false;
@@ -226,19 +233,19 @@ async function saveItem(isUpdate){
   }
 }
 
-function showQR(ma){
+function showQR(id){
   const wrap = document.getElementById('qrwrap');
   wrap.style.display = 'block';
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
-  qrInstance = new QRCode(box, { text: ma, width: 200, height: 200 });
+  qrInstance = new QRCode(box, { text: id, width: 200, height: 200 });
 }
 
 function resetForm(){
   document.querySelectorAll('#form input, #form textarea').forEach(el=>el.value='');
   document.getElementById('sl').value = 1;
   document.getElementById('dg').value = 0;
-  document.getElementById('ma').readOnly = false;
+  document.getElementById('id').readOnly = false;
   document.getElementById('btnSave').style.display = 'block';
   document.getElementById('btnUpdate').style.display = 'none';
   document.getElementById('msg').textContent = '';
@@ -252,6 +259,7 @@ function resetForm(){
 
 function fillForm(item, isEditMode) {
   resetForm();
+  document.getElementById('id').value = item['ID'] || '';
   document.getElementById('ten').value = item['Tên CCDC'] || '';
   document.getElementById('ma').value = item['Mã CCDC'] || '';
   document.getElementById('boPhan').value = item['Bộ phận SD'] || '';
@@ -268,11 +276,11 @@ function fillForm(item, isEditMode) {
   }
 
   if (isEditMode) {
-    document.getElementById('ma').readOnly = true;
+    document.getElementById('id').readOnly = true; // Khóa ID lại khi sửa
     document.getElementById('btnSave').style.display = 'none';
     document.getElementById('btnUpdate').style.display = 'block';
     document.querySelector('nav button[data-t="form"]').click();
-    showMsg('Đang sửa thông tin: ' + item['Tên CCDC']);
+    showMsg('Đang sửa: ' + item['Tên CCDC']);
   }
 }
 
@@ -285,7 +293,7 @@ function startScan(){
     txt => {
       stopScan();
       document.getElementById('manual').value = txt;
-      lookup(txt, true); 
+      lookup(txt); 
     },
     ()=>{}
   ).catch(e => alert('Không mở được camera: ' + e));
@@ -294,25 +302,21 @@ function stopScan(){
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
 }
 
-async function lookup(code, autoEdit=false){
-  const ma = code || document.getElementById('manual').value.trim();
+async function lookup(code){
+  const id = code || document.getElementById('manual').value.trim();
   const box = document.getElementById('result');
-  if(!ma) return;
+  if(!id) return;
   box.innerHTML = '<div class="muted">Đang tra...</div>';
   
   try {
-    const item = await callApi('findItem', [ma]);
+    const item = await callApi('findItem', [id]);
     if(!item){
-      box.innerHTML = '<div class="err">Không tìm thấy mã: ' + ma + '</div>';
+      box.innerHTML = '<div class="err">Không tìm thấy ID: ' + id + '</div>';
       return;
     }
     
-    if (autoEdit) {
-      fillForm(item, true);
-      return;
-    }
-    
-    const fields = ['Tên CCDC','Mã CCDC','Bộ phận SD','ĐVT','Số lượng','Đơn giá','Thành tiền','Ngày cấp','Ghi chú'];
+    // Hiển thị thông tin trước, không tự động nhảy vào form sửa
+    const fields = ['ID', 'Tên CCDC','Mã CCDC','Bộ phận SD','ĐVT','Số lượng','Đơn giá','Thành tiền','Ngày cấp','Ghi chú'];
     let html = '<div class="card">';
     html += fields.filter(f=>item[f]!=='' && item[f]!=null)
       .map(f=>`<div class="kv"><b>${f}</b><span>${item[f]}</span></div>`).join('');
@@ -321,6 +325,7 @@ async function lookup(code, autoEdit=false){
       html += `<div style="margin-top:10px"><img src="${item['Hình ảnh']}" style="max-width:100%;border-radius:8px"></div>`;
     }
     
+    // Nút sửa
     html += `<button class="btn" onclick='editItem(${JSON.stringify(item)})'>✏️ Sửa thông tin này</button>`;
     html += '</div>';
     box.innerHTML = html;
@@ -347,12 +352,15 @@ function renderList(){
   const body = document.getElementById('listBody');
   const filt = items.filter(i =>
     String(i['Tên CCDC']||'').toLowerCase().includes(q) ||
-    String(i['Mã CCDC']||'').toLowerCase().includes(q));
+    String(i['Mã CCDC']||'').toLowerCase().includes(q) ||
+    String(i['ID']||'').toLowerCase().includes(q));
   if(!filt.length){ body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
   body.innerHTML = '<div class="card">' + filt.map(i=>`
-    <div class="kv" onclick="lookup('${i['Mã CCDC']}');document.querySelector('nav button[data-t=scan]').click()">
-      <b style="width:auto;flex:1"><span style="color:#1a56db;font-family:monospace">${i['Mã CCDC']}</span><br>
-      <span style="color:#111;font-weight:500">${i['Tên CCDC']}</span></b>
+    <div class="kv" onclick="lookup('${i['ID']}');document.querySelector('nav button[data-t=scan]').click()">
+      <b style="width:auto;flex:1">
+        <span style="color:#64748b;font-size:12px">ID: ${i['ID']}</span><br>
+        <span style="color:#111;font-weight:500">${i['Tên CCDC']}</span>
+      </b>
       <span style="flex:none;color:#64748b">SL: ${i['Số lượng']} ${i['ĐVT']||''}</span>
     </div>`).join('') + '</div>';
 }

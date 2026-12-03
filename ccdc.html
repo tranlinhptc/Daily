@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<!-- Thư viện đọc file Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3f5f9;color:#111}
@@ -23,6 +25,7 @@
   .btn.sec{background:#fff;color:#1a56db;border:1px solid #1a56db}
   .btn.green{background:#16a34a}
   .btn.warning{background:#f59e0b}
+  .btn.purple{background:#8b5cf6}
   .btn:active{opacity:.8}
   .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-top:14px}
   .kv{display:flex;padding:6px 0;border-bottom:1px dashed #eef1f6;font-size:14px}
@@ -46,6 +49,16 @@
 
 <main>
   <section id="form" class="pane on">
+    <!-- Khu vực điều khiển form -->
+    <div class="row">
+      <button class="btn purple" style="margin-top:0; padding:10px" onclick="resetForm()">➕ Thêm mới</button>
+      <div style="flex:0 0 120px">
+        <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="display:none" onchange="importExcel(this)">
+        <button class="btn sec" style="margin-top:0; padding:10px" onclick="document.getElementById('excelFile').click()">📥 Import</button>
+      </div>
+    </div>
+    <div class="muted" style="padding:5px 0"><a href="#" onclick="downloadTemplate()" style="color:#1a56db;text-decoration:none">Tải file Excel mẫu</a></div>
+
     <div class="row">
       <div style="flex:2">
         <label>Tên CCDC *</label>
@@ -63,7 +76,7 @@
     </div>
     <div class="row">
       <div><label>Số lượng</label><input id="sl" type="number" value="1"></div>
-      <div><label>Đơn giá</label><input id="dg" type="number" value="0"></div>
+      <div><label>Đơn giá (VNĐ)</label><input id="dg" type="text" value="0" oninput="formatNumberInput(this)"></div>
     </div>
     <label>Ngày cấp</label>
     <input id="ngay" type="date">
@@ -79,7 +92,7 @@
     
     <div id="msg"></div>
     
-    <div id="qrwrap">
+    <div id="qrwrap" style="display:none">
       <div id="qrbox"></div>
       <div class="muted">In tem này dán lên CCDC</div>
     </div>
@@ -103,11 +116,12 @@
 // DÁN LINK WEB APP (.exec) CỦA MÀY VÀO ĐÂY
 // =========================================================
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx5AQ1W_Hxw771x3QMId7fi9OKWNVkaeaQHrAppNt9WRFvj1JaDTo25K7TA2C7Weq-j/exec'; 
+const EDIT_PIN = 'Edit@123'; // Mã PIN để sửa
 
 let items = [], qrInstance = null, scanner = null;
 let currentImageBase64 = null; 
 let currentImageUrl = ''; 
-let currentEditId = ''; // Biến ngầm định lưu ID khi sửa
+let currentEditId = ''; 
 
 async function callApi(funcName, args = []) {
   const response = await fetch(WEB_APP_URL, {
@@ -117,6 +131,20 @@ async function callApi(funcName, args = []) {
   const result = await response.json();
   if (result.error) throw new Error(result.error);
   return result.data;
+}
+
+// Format số có dấu chấm (VD: 2.727.273)
+function formatNumberInput(input) {
+  let val = input.value.replace(/\D/g, ''); // Bỏ hết ký tự không phải số
+  if (val) {
+    input.value = Number(val).toLocaleString('vi-VN');
+  } else {
+    input.value = '0';
+  }
+}
+
+function parseNumber(str) {
+  return Number(String(str).replace(/\./g, '')) || 0;
 }
 
 document.querySelectorAll('nav button').forEach(b=>{
@@ -172,7 +200,7 @@ async function saveItem(isUpdate){
     boPhan: document.getElementById('boPhan').value.trim(),
     dvt: document.getElementById('dvt').value.trim(),
     soLuong: document.getElementById('sl').value,
-    donGia: document.getElementById('dg').value,
+    donGia: parseNumber(document.getElementById('dg').value),
     ngayCap: document.getElementById('ngay').value,
     ghiChu: document.getElementById('ghichu').value,
     hinhAnh: ''
@@ -198,7 +226,7 @@ async function saveItem(isUpdate){
       res = await callApi('updateItem', [d]);
     } else {
       res = await callApi('addItem', [d]); 
-      currentEditId = res.id; // Lưu ID ngầm định để vẽ QR
+      currentEditId = res.id; 
     }
 
     showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
@@ -228,7 +256,7 @@ function showQR(id){
 function resetForm(){
   document.querySelectorAll('#form input, #form textarea').forEach(el=>el.value='');
   document.getElementById('sl').value = 1;
-  document.getElementById('dg').value = 0;
+  document.getElementById('dg').value = '0';
   document.getElementById('btnSave').style.display = 'block';
   document.getElementById('btnUpdate').style.display = 'none';
   document.getElementById('msg').textContent = '';
@@ -238,18 +266,22 @@ function resetForm(){
   document.getElementById('imgFile').value = '';
   currentImageBase64 = null;
   currentImageUrl = '';
-  currentEditId = ''; // Reset ID ngầm định
+  currentEditId = ''; 
 }
 
-function fillForm(item, isEditMode) {
+function fillForm(item) {
   resetForm();
-  currentEditId = item['ID'] || ''; // Gán ID ngầm định
+  currentEditId = item['ID'] || ''; 
   document.getElementById('ten').value = item['Tên CCDC'] || '';
   document.getElementById('ma').value = item['Mã VTTB'] || '';
   document.getElementById('boPhan').value = item['Bộ phận SD'] || '';
   document.getElementById('dvt').value = item['ĐVT'] || '';
   document.getElementById('sl').value = item['Số lượng'] || 0;
-  document.getElementById('dg').value = item['Đơn giá'] || 0;
+  
+  // Format lại đơn giá có dấu chấm
+  const dg = Number(item['Đơn giá']) || 0;
+  document.getElementById('dg').value = dg.toLocaleString('vi-VN');
+  
   document.getElementById('ngay').value = item['Ngày cấp'] || '';
   document.getElementById('ghichu').value = item['Ghi chú'] || '';
   
@@ -259,14 +291,13 @@ function fillForm(item, isEditMode) {
     document.getElementById('imgPreview').style.display = 'block';
   }
 
-  if (isEditMode) {
-    document.getElementById('btnSave').style.display = 'none';
-    document.getElementById('btnUpdate').style.display = 'block';
-    document.querySelector('nav button[data-t="form"]').click();
-    showMsg('Đang sửa: ' + item['Tên CCDC']);
-  }
+  document.getElementById('btnSave').style.display = 'none';
+  document.getElementById('btnUpdate').style.display = 'block';
+  document.querySelector('nav button[data-t="form"]').click();
+  showMsg('Đang sửa: ' + item['Tên CCDC']);
 }
 
+// --- QUÉT QR ---
 function startScan(){
   if (scanner) return;
   scanner = new Html5Qrcode("reader");
@@ -275,7 +306,7 @@ function startScan(){
     { fps: 10, qrbox: { width: 220, height: 220 } },
     txt => {
       stopScan();
-      lookup(txt); // Quét xong tự động tra luôn
+      lookup(txt); 
     },
     ()=>{}
   ).catch(e => alert('Không mở được camera: ' + e));
@@ -296,18 +327,25 @@ async function lookup(id){
       return;
     }
     
-    // Hiển thị thông tin (ẩn ID đi)
     const fields = ['Tên CCDC','Mã VTTB','Bộ phận SD','ĐVT','Số lượng','Đơn giá','Thành tiền','Ngày cấp','Ghi chú'];
     let html = '<div class="card">';
-    html += fields.filter(f=>item[f]!=='' && item[f]!=null)
-      .map(f=>`<div class="kv"><b>${f}</b><span>${item[f]}</span></div>`).join('');
+    
+    // Xử lý hiển thị số có dấu chấm
+    html += fields.filter(f=>item[f]!=='' && item[f]!=null).map(f=>{
+      let val = item[f];
+      if(f === 'Đơn giá' || f === 'Thành tiền') {
+        val = Number(val).toLocaleString('vi-VN');
+      }
+      return `<div class="kv"><b>${f}</b><span>${val}</span></div>`;
+    }).join('');
       
     if(item['Hình ảnh']) {
       html += `<div style="margin-top:10px"><img src="${item['Hình ảnh']}" style="max-width:100%;border-radius:8px"></div>`;
     }
     
-    // Nút sửa
-    html += `<button class="btn" onclick='editItem(${JSON.stringify(item)})'>✏️ Sửa thông tin này</button>`;
+    // Kiểm tra PIN khi bấm nút Sửa
+    const itemJson = encodeURIComponent(JSON.stringify(item));
+    html += `<button class="btn warning" onclick="requestPin('${itemJson}')">✏️ Sửa thông tin này</button>`;
     html += '</div>';
     box.innerHTML = html;
   } catch(e) {
@@ -315,8 +353,16 @@ async function lookup(id){
   }
 }
 
-function editItem(item){ fillForm(item, true); }
+function requestPin(itemJson) {
+  const pin = prompt("Nhập mã PIN để sửa thông tin (Gợi ý: Edit@123):");
+  if (pin === EDIT_PIN) {
+    fillForm(JSON.parse(decodeURIComponent(itemJson)));
+  } else if (pin !== null) {
+    alert("Mã PIN không đúng!");
+  }
+}
 
+// --- DANH SÁCH ---
 async function loadList(){
   const body = document.getElementById('listBody');
   body.innerHTML = '<div class="muted">Đang tải...</div>';
@@ -336,7 +382,6 @@ function renderList(){
     String(i['Mã VTTB']||'').toLowerCase().includes(q));
   if(!filt.length){ body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
   
-  // Hiển thị danh sách không có ID, click vào tự chuyển qua tab quét để xem chi tiết
   body.innerHTML = '<div class="card">' + filt.map(i=>`
     <div class="kv" onclick="document.querySelector('nav button[data-t=scan]').click();lookup('${i['ID']}')">
       <b style="width:auto;flex:1">
@@ -345,6 +390,73 @@ function renderList(){
       </b>
       <span style="flex:none;color:#64748b">SL: ${i['Số lượng']} ${i['ĐVT']||''}</span>
     </div>`).join('') + '</div>';
+}
+
+// --- IMPORT EXCEL ---
+function downloadTemplate() {
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Tên CCDC', 'Mã VTTB', 'Bộ phận SD', 'ĐVT', 'Số lượng', 'Đơn giá', 'Ngày cấp', 'Ghi chú'],
+    ['Máy khoan Bosch', 'MAY-001', 'Tổ 1', 'Cái', 2, 1500000, '2026-12-03', 'Hàng mới nhập']
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Mẫu");
+  XLSX.writeFile(wb, "Mau_Import_CCDC.xlsx");
+}
+
+function importExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, {type: 'array'});
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      
+      // Đọc dữ liệu từ dòng 2 (bỏ tiêu đề)
+      const json = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+      if (json.length < 2) throw new Error("File Excel không có dữ liệu!");
+      
+      const rowsToInsert = [];
+      for(let i = 1; i < json.length; i++) {
+        const row = json[i];
+        if(!row[0]) continue; // Bỏ qua nếu không có tên
+        
+        let dateStr = '';
+        if (row[6]) {
+          // Xử lý nếu Excel trả về Date Object
+          if (row[6] instanceof Date) {
+            dateStr = row[6].toISOString().split('T')[0];
+          } else {
+            dateStr = String(row[6]);
+          }
+        }
+
+        rowsToInsert.push({
+          ten: row[0],
+          ma: row[1] || '',
+          boPhan: row[2] || '',
+          dvt: row[3] || '',
+          soLuong: row[4] || 0,
+          donGia: row[5] || 0,
+          ngayCap: dateStr,
+          ghiChu: row[7] || ''
+        });
+      }
+
+      if(rowsToInsert.length === 0) throw new Error("Không có dòng dữ liệu hợp lệ!");
+      
+      showMsg('Đang import ' + rowsToInsert.length + ' dòng...');
+      const res = await callApi('addBulkItems', [rowsToInsert]);
+      showMsg('✅ Đã import thành công ' + res.count + ' CCDC!');
+      input.value = ''; // Reset input file
+      
+    } catch(err) {
+      showMsg('❌ Lỗi import: ' + err.message, false);
+    }
+  };
+  reader.readAsArrayBuffer(file);
 }
 </script>
 </body>

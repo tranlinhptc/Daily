@@ -108,7 +108,7 @@
     <!-- FORM CCDC -->
     <div id="formCCDC">
       <div class="row">
-        <div style="flex:2"><label>Tên CCDC *</label><input id="ccdc_ten" placeholder="VD: Máy khoan"></div>
+        <div style="flex:2"><label>Tên CCDC *</label><textarea id="ccdc_ten" placeholder="VD: Máy khoan"></textarea></div>
         <div style="flex:1"><label>Mã CCDC</label><input id="ccdc_ma"></div>
       </div>
       <div class="row"><div><label>Bộ phận SD</label><input id="ccdc_boPhan"></div><div><label>ĐVT</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div></div>
@@ -120,12 +120,12 @@
 
     <!-- FORM TSCĐ -->
     <div id="formTSCD" style="display:none">
-      <label>Tên TSCĐ và ký hiệu *</label><input id="tscd_ten">
+      <label>Tên TSCĐ và ký hiệu *</label><textarea id="tscd_ten"></textarea>
       <div class="row"><div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div><div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div></div>
       <div class="row"><div><label>Nguồn vốn</label><input id="tscd_nguonVon"></div><div><label>Nguyên giá</label><input id="tscd_nguyenGia" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
       <div class="row"><div><label>Năm SX</label><input id="tscd_namSX" type="number"></div><div><label>Năm đưa vào SD</label><input id="tscd_namSD" type="number"></div></div>
       <div class="row"><div><label>Nước SX</label><input id="tscd_nuocSX"></div><div><label>Số lượng</label><input id="tscd_sl" type="number" value="1"></div></div>
-      <label>Hiện trạng tài sản</label><input id="tscd_hienTrang">
+      <label>Hiện trạng tài sản</label><textarea id="tscd_hienTrang"></textarea>
     </div>
 
     <label>Hình ảnh & File đính kèm (Chọn nhiều)</label>

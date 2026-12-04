@@ -30,22 +30,31 @@
   .btn.red{background:#dc2626}
   .btn.purple{background:#8b5cf6}
   .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-top:14px}
-  .kv{display:flex;padding:6px 0;border-bottom:1px dashed #eef1f6;font-size:14px; align-items: flex-start;}
+  .kv{display:flex;padding:8px 0;border-bottom:1px dashed #eef1f6;font-size:14px; align-items: flex-start; text-align: left;}
   .kv:last-child{border:0}
-  .kv b{width:120px;color:#64748b;font-weight:600;flex:none;}
-  .kv .val { flex: 1; text-align: left; }
+  .kv b{width:120px;color:#64748b;font-weight:600;flex:none; text-align: left;}
+  .kv .val { flex: 1; text-align: left; font-weight: 500;}
   #qrbox{display:flex;justify-content:center;padding:16px;background:#fff;border-radius:12px;margin-top:14px}
   #reader{margin-top:14px;border-radius:12px;overflow:hidden}
   .muted{color:#64748b;font-size:13px;text-align:center;padding:20px}
   .ok{background:#dcfce7;color:#166534;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
   .err{background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
-  .file-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-  .file-item { text-align: center; font-size: 12px; }
-  .file-item img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; display: block; margin-bottom: 4px; }
-  .file-item a { text-decoration: none; color: #1a56db; word-break: break-all; display: block; width: 80px; }
+  
+  /* CSS cho file và ảnh */
+  .file-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  .file-item-img { width: 90px; text-align: center; font-size: 12px; }
+  .file-item-img img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  .file-item-doc { width: 90px; height: 90px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; }
+  .file-item-doc span { font-size: 24px; margin-bottom: 4px; }
+  .file-item-doc div { font-size: 11px; font-weight: 600; text-align: center; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 0 4px;}
+  
   .admin-only, .super-only{display:none}
   .checkbox-cell{width:30px;flex:none;display:flex;align-items:center;justify-content:center}
   .org-badge{background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
+  
+  /* Màu tên CCDC và TSCĐ */
+  .ten-ccdc { color: #16a34a; font-weight: 600; } /* Xanh lá */
+  .ten-tscd { color: #2563eb; font-weight: 600; } /* Xanh dương */
 </style>
 </head>
 <body>
@@ -134,14 +143,14 @@ const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZcz
 const SUPER_PASS = 'Super@123';
 
 let ORG_ID = new URLSearchParams(window.location.search).get('donvi') || '';
-let LOAI = 'CCDC'; // Mặc định là CCDC
+let LOAI = 'CCDC'; 
 let ADMIN_PASS = '';
 let isSuperAdmin = false;
 let isAdmin = false;
 
 let items = [], qrInstance = null, scanner = null;
-let currentFiles = []; // Mảng chứa base64 của các file mới chọn
-let currentFileUrls = []; // Mảng chứa link các file cũ
+let currentFiles = []; 
+let currentFileUrls = []; 
 let currentEditId = '';
 let selectedIds = new Set();
 
@@ -218,7 +227,7 @@ async function loadOrgTitle() {
   } catch(e) { document.getElementById('appTitle').textContent = '📦 ' + ORG_ID; }
 }
 
-function toggleLogin() {
+async function toggleLogin() {
   if (isAdmin || isSuperAdmin) {
     isAdmin = false; isSuperAdmin = false; ADMIN_PASS = '';
     localStorage.removeItem('admin_pass');
@@ -236,15 +245,20 @@ function toggleLogin() {
     } else {
       if (!ORG_ID) return alert("Vui lòng mở đúng link của đơn vị (?donvi=...)");
       ADMIN_PASS = pin; 
-      callApi('listItems').then(() => {
-        isAdmin = true; isSuperAdmin = false;
-        localStorage.setItem('admin_pass', pin);
-        updateAdminUI();
-        showMsg('Đăng nhập thành công!', true);
-      }).catch(err => {
+      
+      try {
+        // Gọi hàm checkAuth mới thêm ở Backend để kiểm tra mật khẩu chuẩn xác
+        const res = await callApi('checkAuth');
+        if(res.role === 'admin') {
+          isAdmin = true; isSuperAdmin = false;
+          localStorage.setItem('admin_pass', pin);
+          updateAdminUI();
+          showMsg('Đăng nhập Admin đội thành công!', true);
+        }
+      } catch(err) {
         ADMIN_PASS = '';
-        alert('Sai mật khẩu hoặc lỗi kết nối!');
-      });
+        alert('Sai mật khẩu hoặc lỗi kết nối: ' + err.message);
+      }
     }
   }
 }
@@ -299,7 +313,6 @@ function handleFileSelect(input) {
     const reader = new FileReader();
     reader.onload = function(e) {
       let dataUrl = e.target.result;
-      // Nếu là ảnh thì nén lại
       if(file.type.startsWith('image/')) {
         const img = new Image();
         img.onload = function() {
@@ -320,17 +333,20 @@ function handleFileSelect(input) {
     };
     reader.readAsDataURL(file);
   }
-  input.value = ''; // Reset để có thể chọn lại file khác
+  input.value = ''; 
 }
 
 function addToPreview(base64, fileName) {
   currentFiles.push({ base64: base64, name: fileName });
   const div = document.createElement('div');
-  div.className = 'file-item';
+  div.className = 'file-item-img';
+  
   if (base64.startsWith('data:image')) {
     div.innerHTML = `<img src="${base64}"><a>${fileName}</a>`;
   } else {
-    div.innerHTML = `<div style="font-size:30px">📄</div><a>${fileName}</a>`;
+    // Icon cho tài liệu
+    const ext = fileName.split('.').pop().toUpperCase();
+    div.innerHTML = `<a href="${base64}" download="${fileName}" class="file-item-doc"><span>📄</span><div>${ext}</div></a>`;
   }
   document.getElementById('filePreviewList').appendChild(div);
 }
@@ -360,12 +376,17 @@ async function saveItem(isUpdate){
 
   try {
     let fileUrls = [...currentFileUrls];
-    // Upload các file mới chọn
-    for (let i = 0; i < currentFiles.length; i++) {
-      showMsg(`Đang upload file ${i+1}/${currentFiles.length}...`);
-      const url = await callApi('uploadFile', [currentFiles[i].base64, currentFiles[i].name]);
-      fileUrls.push(url);
+    
+    // Tối ưu: Upload song song các file mới chọn
+    if (currentFiles.length > 0) {
+      showMsg(`Đang upload ${currentFiles.length} file...`);
+      const uploadPromises = currentFiles.map(fileObj => 
+        callApi('uploadFile', [fileObj.base64, fileObj.name])
+      );
+      const newUrls = await Promise.all(uploadPromises);
+      fileUrls = fileUrls.concat(newUrls);
     }
+    
     d.files = fileUrls.join(',');
 
     let res;
@@ -449,15 +470,17 @@ function fillForm(item) {
     document.getElementById('tscd_hienTrang').value = item['Hiện trạng tài sản'] || '';
   }
 
-  // Hiển thị file cũ
   const fileField = item['Hình ảnh & File'] || '';
   if (fileField) {
     currentFileUrls = fileField.split(',').filter(u => u);
     currentFileUrls.forEach(url => {
-      const div = document.createElement('div'); div.className = 'file-item';
+      const div = document.createElement('div'); div.className = 'file-item-img';
       const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
       if (isImg) div.innerHTML = `<img src="${url}"><a href="${url}" target="_blank">Xem ảnh</a>`;
-      else div.innerHTML = `<div style="font-size:30px">📄</div><a href="${url}" target="_blank">Xem File</a>`;
+      else {
+        const ext = url.split('.').pop().substring(0,3).toUpperCase();
+        div.innerHTML = `<a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a>`;
+      }
       document.getElementById('filePreviewList').appendChild(div);
     });
   }
@@ -518,7 +541,7 @@ async function lookup(id){
       html += `<div class="kv"><b>Bộ phận SD</b><span class="val">${item['Bộ phận sử dụng']||'---'}</span></div>`;
       html += `<div class="kv"><b>Số lượng</b><span class="val">${item['Số lượng']} ${item['ĐVT']||''}</span></div>`;
       html += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(item['Đơn giá'])} đ</span></div>`;
-      html += `<div class="kv"><b>Giá trị còn lại</b><span class="val">${formatMoney(item['Giá trị còn lại'])} đ</span></div>`;
+      html += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(item['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(item['Giá trị còn lại'])} đ</span></div>`;
       html += `<div class="kv"><b>Tình trạng</b><span class="val">${item['Tình trạng']||'---'}</span></div>`;
     } else {
       html += `<div class="kv"><b>Tên TSCĐ</b><span class="val">${item['Tên TSCĐ và ký hiệu']}</span></div>`;
@@ -533,8 +556,11 @@ async function lookup(id){
       html += `<div style="margin-top:10px" class="file-list">`;
       fileField.split(',').filter(u=>u).forEach(url => {
         const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-        if (isImg) html += `<div class="file-item"><img src="${url}"></div>`;
-        else html += `<div class="file-item"><div style="font-size:30px">📄</div><a href="${url}" target="_blank">Xem</a></div>`;
+        if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}"></a></div>`;
+        else {
+          const ext = url.split('.').pop().substring(0,3).toUpperCase();
+          html += `<div class="file-item-img"><a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a></div>`;
+        }
       });
       html += `</div>`;
     }
@@ -579,23 +605,20 @@ function renderList(){
   body.innerHTML = '<div class="card">' + filt.map(i=>{
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     let code = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
-    let extra = '';
     
-    if (LOAI === 'CCDC') {
-      const valLeft = Number(i['Giá trị còn lại']) || 0;
-      const color = valLeft > 0 ? '#16a34a' : '#111'; // Xanh nếu > 0, Đen nếu = 0
-      extra = `<span style="flex:none; text-align:left; color:${color}; font-weight:600;">SL: ${i['Số lượng']} ${i['ĐVT']||''} | Còn: ${formatMoney(valLeft)} đ</span>`;
-    } else {
-      extra = `<span style="flex:none; text-align:left; color:#64748b;">SL: ${i['Số lượng']}</span>`;
-    }
+    // Màu tên CCDC (xanh lá) và TSCĐ (xanh dương)
+    const titleClass = LOAI === 'CCDC' ? 'ten-ccdc' : 'ten-tscd';
+    
+    // Chỉ hiển thị số lượng, không hiện giá trị còn lại
+    const extra = `<span style="flex:none; text-align:left; color:#64748b; font-weight:500;">SL: ${i['Số lượng']} ${LOAI === 'CCDC' ? (i['ĐVT']||'') : ''}</span>`;
 
     return `
-    <div class="kv" style="align-items:center">
+    <div class="kv" style="align-items:center; justify-content: space-between; text-align: left;">
       ${(isAdmin || isSuperAdmin) && ORG_ID !== 'ALL' ? `<div class="checkbox-cell"><input type="checkbox" onchange="toggleSelect('${i['ID']}', this.checked)" ${selectedIds.has(i['ID'])?'checked':''}></div>` : ''}
-      <b style="width:auto;flex:1" onclick="if('${ORG_ID}'!=='ALL'){document.querySelector('nav button[data-t=scan]').click();lookup('${i['ID']}')}">
-        <span style="color:#111;font-weight:500">${title}</span>
+      <b style="width:auto; flex:1; padding-right: 10px;" onclick="if('${ORG_ID}'!=='ALL'){document.querySelector('nav button[data-t=scan]').click();lookup('${i['ID']}')}">
+        <span class="${titleClass}">${title}</span>
         ${i['_OrgName'] ? `<span class="org-badge">${i['_OrgName']}</span>` : ''}
-        ${code ? `<br><span style="color:#64748b;font-size:13px">Mã: ${code}</span>` : ''}
+        ${code ? `<br><span style="color:#64748b;font-size:13px; font-weight: 400;">Mã: ${code}</span>` : ''}
       </b>
       ${extra}
     </div>`;

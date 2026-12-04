@@ -150,13 +150,17 @@ let selectedIds = new Set();
 async function callApi(funcName, args = []) {
   const payload = { 
     action: funcName, 
-    orgId: ORG_ID || 'ALL', // Nếu sếp ko chọn đv nào thì gửi ALL
+    orgId: ORG_ID || 'ALL', 
     args: args 
   };
   if (ADMIN_PASS) payload.token = ADMIN_PASS; 
   
   const response = await fetch(WEB_APP_URL, {
     method: 'POST',
+    // BẮT BUỘC PHẢI THÊM DÒNG HEADERS NÀY ĐỂ VƯỢT QUA CORS
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8', 
+    },
     body: JSON.stringify(payload)
   });
   const result = await response.json();

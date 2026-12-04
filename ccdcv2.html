@@ -133,7 +133,7 @@
 </main>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/library/d/1-67tkC27jve7D6c2RS1wHs7DFMJw4k4XE5xd-4yNmgOcuaayLd8x_aXn/2'; 
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; 
 const SUPER_PASS = 'Super@123';
 
 // Tự động lấy orgId từ URL (Mặc định là rỗng, nếu là Sếp thì sẽ chọn sau)
@@ -155,17 +155,26 @@ async function callApi(funcName, args = []) {
   };
   if (ADMIN_PASS) payload.token = ADMIN_PASS; 
   
-  const response = await fetch(WEB_APP_URL, {
-    method: 'POST',
-    // BẮT BUỘC PHẢI THÊM DÒNG HEADERS NÀY ĐỂ VƯỢT QUA CORS
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8', 
-    },
-    body: JSON.stringify(payload)
-  });
-  const result = await response.json();
-  if (result.error) throw new Error(result.error);
-  return result.data;
+  try {
+    const response = await fetch(WEB_APP_URL, {
+      method: 'POST',
+      // BẮT BUỘC PHẢI CÓ DÒNG NÀY ĐỂ VƯỢT QUA BỨC TƯỜNG LỬA CỦA TRÌNH DUYỆT
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8', 
+      },
+      body: JSON.stringify(payload)
+    });
+    const text = await response.text(); 
+    try {
+      const result = JSON.parse(text);
+      if (result.error) throw new Error(result.error);
+      return result.data;
+    } catch (e) {
+      throw new Error("Lỗi kết nối máy chủ. Hãy kiểm tra lại Deploy.");
+    }
+  } catch (err) {
+    throw err;
+  }
 }
 
 // Khởi tạo giao diện theo quyền

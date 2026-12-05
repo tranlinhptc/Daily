@@ -177,7 +177,7 @@ async function callApi(funcName, args = []) {
     });
     const text = await response.text();
     try {
-      const result = JSON.parse(text);
+      const result = JSON.parse(text); 
       if (result.error) throw new Error(result.error);
       return result.data;
     } catch (e) {
@@ -208,9 +208,9 @@ function changeType(type) {
 
 function updateAdminUI() {
   if (isSuperAdmin) {
-    document.getElementById('btnLogin').textContent = 'Đăng xuất Sếp';
+    document.getElementById('btnLogin').textContent = 'Đăng xuất Admin';
     document.getElementById('orgSelect').style.display = 'block';
-    document.getElementById('appTitle').textContent = '👑 Quản trị tổng';
+    document.getElementById('appTitle').textContent = '👑 Administator';
   } else if (isAdmin) {
     document.getElementById('btnLogin').textContent = 'Đăng xuất';
     document.getElementById('orgSelect').style.display = 'none';

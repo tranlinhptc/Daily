@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thông tin CCDC</title>
+<title>Thông tin thiết bị</title>
 <style>
+  /* CSS giữ nguyên như cũ */
   body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#111}
   .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center}
   .icon{font-size:50px;margin-bottom:10px}
@@ -27,40 +28,29 @@
   
   <div class="info-row" style="border-left-color: #dc2626;">
     <div class="label">Liên hệ hỗ trợ</div>
-    <div class="value phone" id="sdt">...</div>
-  </div>
-  
-  <div style="font-size:12px; color:#94a3b8; margin-top:20px;">
-    Hệ thống quản lý nội bộ.<br>Vui lòng không tự ý tháo gỡ thiết bị.
+    <div class="value phone" id="sdt">Mr Huy: 0903xxxxxx</div>
   </div>
 </div>
 
 <script>
-// CẤU HÌNH LINK WEB APP (.exec) CỦA MÀY VÀO ĐÂY
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec';
-
-// Số điện thoại và tên người liên hệ của mày
-const CONTACT_INFO = 'Mr Huy: 0903xxxxxx';
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; // <-- LINK CỦA MÀY
 
 window.onload = async () => {
   const urlParams = new URLSearchParams(window.location.search);
-  const id = urlParams.get('id');
-  const donvi = urlParams.get('donvi');
+  const fullId = urlParams.get('id'); // Nhận ID: "D1-001"
 
-  if (!id || !donvi) {
+  if (!fullId) {
     document.getElementById('ten').innerText = "Mã QR không hợp lệ!";
     return;
   }
 
   try {
-    // Gọi API lấy thông tin cơ bản (không cần mật khẩu)
     const response = await fetch(WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ 
         action: 'getPublicInfo', 
-        orgId: donvi, 
-        args: [id] 
+        args: [fullId] // Gửi nguyên chuỗi "D1-001" xuống Backend
       })
     });
     
@@ -69,15 +59,12 @@ window.onload = async () => {
     
     if (result.error) throw new Error(result.error);
     
-    const data = result.data;
-    document.getElementById('ten').innerText = data.ten;
-    document.getElementById('donvi').innerText = data.donvi;
-    document.getElementById('sdt').innerText = CONTACT_INFO;
+    document.getElementById('ten').innerText = result.data.ten;
+    document.getElementById('donvi').innerText = result.data.donvi;
     
   } catch(e) {
     document.getElementById('ten').innerText = "Không tìm thấy thông tin!";
     document.getElementById('donvi').innerText = "---";
-    document.getElementById('sdt').innerText = CONTACT_INFO;
   }
 };
 </script>

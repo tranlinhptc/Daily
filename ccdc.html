@@ -423,7 +423,20 @@ function showQR(id){
   wrap.style.display = 'block';
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
-  qrInstance = new QRCode(box, { text: id, width: 200, height: 200 });
+  
+  // Lấy đường dẫn gốc của GitHub Pages (VD: https://tranlinhptc.github.io/Daily/)
+  const baseUrl = window.location.href.split('?')[0].replace('index.html', ''); 
+  
+  // Trỏ đến file info.html
+  const publicLink = `${baseUrl}info.html?donvi=${ORG_ID}&id=${id}`;
+  
+  qrInstance = new QRCode(box, { text: publicLink, width: 220, height: 220 });
+  
+  // Hiển thị link bên dưới để mày test
+  const linkText = document.createElement('div');
+  linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:5px; word-break:break-all;";
+  linkText.innerText = publicLink;
+  box.appendChild(linkText);
 }
 
 function resetForm(){

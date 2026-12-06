@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thông tin thiết bị</title>
 <style>
-  /* CSS giữ nguyên như cũ */
   body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#111}
   .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center}
   .icon{font-size:50px;margin-bottom:10px}
@@ -14,6 +13,7 @@
   .label{font-size:12px;color:#64748b;text-transform:uppercase;font-weight:bold;margin-bottom:4px}
   .value{font-size:16px;font-weight:600;color:#0f172a}
   .phone{color:#dc2626; font-size: 18px;}
+  .btn{display:block; width:100%; padding:12px; margin-top:20px; background:#1a56db; color:#fff; text-decoration:none; border-radius:8px; font-weight:bold; box-sizing:border-box;}
 </style>
 </head>
 <body>
@@ -30,27 +30,39 @@
     <div class="label">Liên hệ hỗ trợ</div>
     <div class="value phone" id="sdt">Mr Huy: 0903xxxxxx</div>
   </div>
+  
+  <!-- Nếu là người có link Github, họ có thể bấm vào đây để vào App -->
+  <a href="index.html" class="btn" id="btnApp" style="display:none;">Mở trang Quản lý (Nội bộ)</a>
 </div>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; // <-- LINK CỦA MÀY
+const WEB_APP_URL = 'https://script.google.com/macros/library/d/1-67tkC27jve7D6c2RS1wHs7DFMJw4k4XE5xd-4yNmgOcuaayLd8x_aXn/11'; // <-- LINK CỦA MÀY
 
 window.onload = async () => {
   const urlParams = new URLSearchParams(window.location.search);
-  const fullId = urlParams.get('id'); // Nhận ID: "D1-001"
+  const fullId = urlParams.get('id'); 
+  const donvi = urlParams.get('donvi'); // Nhận thêm donvi nếu có
 
   if (!fullId) {
     document.getElementById('ten').innerText = "Mã QR không hợp lệ!";
     return;
   }
 
+  // Nếu URL có ?donvi=D1 thì hiện nút về trang quản lý (Dành cho nội bộ)
+  if (donvi) {
+    const btn = document.getElementById('btnApp');
+    btn.href = `index.html?donvi=${donvi}`;
+    btn.style.display = 'block';
+  }
+
   try {
+    // ĐÃ THÊM HEADERS CHUẨN ĐỂ TRÁNH LỖI FETCH
     const response = await fetch(WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ 
         action: 'getPublicInfo', 
-        args: [fullId] // Gửi nguyên chuỗi "D1-001" xuống Backend
+        args: [fullId] 
       })
     });
     

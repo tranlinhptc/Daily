@@ -544,15 +544,24 @@ function stopScan(){
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
 }
 
-async function lookup(id){
+async function lookup(scannedText){
   const box = document.getElementById('result');
-  if(!id) return;
+  if(!scannedText) return;
   if(ORG_ID === 'ALL') { box.innerHTML = '<div class="err">Vui lòng chọn 1 đơn vị cụ thể!</div>'; return; }
+
+  // --- ĐOẠN CODE MỚI THÊM VÀO ĐỂ TỰ ĐỘNG LỌC LẤY ID ---
+  let id = scannedText;
+  if (scannedText.includes('?id=')) {
+    const urlParams = new URLSearchParams(scannedText.split('?')[1]);
+    id = urlParams.get('id');
+  }
+  // -----------------------------------------------------
 
   box.innerHTML = '<div class="muted">Đang tra...</div>';
   
   try {
-    const item = await callApi('findItem', [id]);
+    // Truyền ID đã được lọc sạch vào API
+    const item = await callApi('findItem', [id]); 
     if(!item){ box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
     
     let html = '<div class="card">';

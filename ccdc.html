@@ -40,7 +40,6 @@
   .ok{background:#dcfce7;color:#166534;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
   .err{background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
   
-  /* CSS cho file và ảnh */
   .file-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
   .file-item-img { width: 90px; text-align: center; font-size: 12px; }
   .file-item-img img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
@@ -52,16 +51,12 @@
   .checkbox-cell{width:30px;flex:none;display:flex;align-items:center;justify-content:center}
   .org-badge{background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
   
-  /* Màu tên CCDC và TSCĐ */
-  .ten-ccdc { color: #0ea5e9; font-weight: 700; } /* Xanh biển đậm */
-  .ten-tscd { color: #ea580c; font-weight: 700; } /* Cam cháy */
-
-  /* Nút chuyển đổi CCDC / TSCĐ */
+  .ten-ccdc { color: #0ea5e9; font-weight: 700; }
+  .ten-tscd { color: #ea580c; font-weight: 700; }
   .type-btn { border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 600; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
   .type-btn.active-ccdc { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
   .type-btn.active-tscd { background: #ea580c; color: #fff; border-color: #ea580c; }
 
-  /* CSS cho danh sách dạng Accordion */
   .list-item { border-bottom: 1px solid #eef1f6; }
   .list-item:last-child { border-bottom: none; }
   .list-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
@@ -70,8 +65,6 @@
   .list-header .title-area .name { font-size: 15px; }
   .list-header .title-area .code { color: #64748b; font-size: 13px; font-weight: 400; margin-top: 2px; }
   .list-header .right-area { flex: none; color: #64748b; font-weight: 500; font-size: 14px; }
-  
-  /* Chi tiết ẩn/hiện */
   .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
   .list-detail.active { display: block; }
 </style>
@@ -80,11 +73,13 @@
 <header>
   <div class="header-top">
     <span id="appTitle">📦 Quản lý</span>
-    <button id="btnLogin" onclick="toggleLogin()">Đăng nhập</button>
+    <div style="display:flex; gap:5px;">
+      <button id="btnRegister" onclick="showRegister()" style="display:none;">Đăng ký mới</button>
+      <button id="btnLogin" onclick="toggleLogin()">Đăng nhập</button>
+    </div>
   </div>
   <select id="orgSelect" onchange="changeOrg()"></select>
   
-  <!-- Nút chuyển đổi giữa CCDC và TSCĐ -->
   <div class="row" style="margin-top:5px">
     <button class="type-btn active-ccdc" id="btnTypeCCDC" onclick="changeType('CCDC')">Công cụ dụng cụ</button>
     <button class="type-btn" id="btnTypeTSCD" onclick="changeType('TSCD')">Tài sản cố định</button>
@@ -94,6 +89,7 @@
   <button class="on" data-t="scan">Quét QR</button>
   <button data-t="form">Thêm / Sửa</button>
   <button data-t="list">Danh sách</button>
+  <button data-t="register" style="display:none" id="navRegister">Đăng ký</button>
 </nav>
 
 <main>
@@ -118,7 +114,6 @@
       </div>
     </div>
 
-    <!-- FORM CCDC -->
     <div id="formCCDC">
       <div class="row">
         <div style="flex:2"><label>Tên CCDC *</label><textarea id="ccdc_ten" placeholder="VD: Máy khoan"></textarea></div>
@@ -131,7 +126,6 @@
       <div class="row"><div><label>TG phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div><div><label>Tình trạng</label><textarea id="ccdc_tinhTrang"></textarea></div></div>
     </div>
 
-    <!-- FORM TSCĐ -->
     <div id="formTSCD" style="display:none">
       <label>Tên TSCĐ và ký hiệu *</label><textarea id="tscd_ten"></textarea>
       <div class="row"><div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div><div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div></div>
@@ -163,6 +157,28 @@
     </div>
     <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:0; margin-bottom:10px;" onclick="bulkDelete()">Xoá mục đã chọn</button>
     <div id="listBody" class="muted">Đang tải...</div>
+  </section>
+
+  <!-- TAB ĐĂNG KÝ -->
+  <section id="register" class="pane">
+    <h3 style="text-align: center; color: #1a56db; margin-bottom: 20px;">Đăng ký Đơn vị mới</h3>
+    <div class="row">
+      <div><label>Mã Đơn Vị * (VD: D1)</label><input id="reg_id" placeholder="Viết liền không dấu"></div>
+      <div><label>Tên Đơn Vị *</label><input id="reg_name" placeholder="Đội 1..."></div>
+    </div>
+    <div class="row">
+      <div><label>ID Google Sheet *</label><input id="reg_sheet" placeholder="1x30Vt7394..."></div>
+      <div><label>ID Thư mục Drive *</label><input id="reg_folder" placeholder="1se1GNX1..."></div>
+    </div>
+    <div class="row">
+      <div><label>Mật khẩu Admin *</label><input id="reg_pass" type="password"></div>
+      <div><label>Số điện thoại</label><input id="reg_phone" placeholder="0903..."></div>
+    </div>
+    <label>Mã Mời (Invite Code) *</label>
+    <input id="reg_invite" placeholder="Liên hệ Admin để lấy mã">
+    
+    <button class="btn green" onclick="registerOrg()" style="margin-top: 20px;">Hoàn tất Đăng ký</button>
+    <div id="regMsg"></div>
   </section>
 </main>
 
@@ -197,10 +213,53 @@ async function callApi(funcName, args = []) {
       const result = JSON.parse(text); 
       if (result.error) throw new Error(result.error);
       return result.data;
-    } catch (e) {
-      throw new Error("Lỗi kết nối máy chủ. Hãy kiểm tra lại Deploy.");
-    }
+    } catch (e) { throw new Error("Lỗi kết nối máy chủ."); }
   } catch (err) { throw new Error(err.message); }
+}
+
+// Xử lý Đăng ký
+async function registerOrg() {
+  const form = {
+    orgId: document.getElementById('reg_id').value.trim(),
+    orgName: document.getElementById('reg_name').value.trim(),
+    sheetId: document.getElementById('reg_sheet').value.trim(),
+    folderId: document.getElementById('reg_folder').value.trim(),
+    adminPass: document.getElementById('reg_pass').value.trim(),
+    phone: document.getElementById('reg_phone').value.trim(),
+    inviteCode: document.getElementById('reg_invite').value.trim()
+  };
+  
+  if(!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass || !form.inviteCode) {
+    return alert('Vui lòng điền đủ các trường có dấu *');
+  }
+
+  const btn = event.target;
+  btn.textContent = 'Đang xử lý...'; btn.disabled = true;
+  const msg = document.getElementById('regMsg');
+  
+  try {
+    const res = await callApi('registerOrg', [form]);
+    msg.className = 'ok';
+    msg.innerHTML = `✅ Đăng ký thành công!<br><br>Hãy dùng link <b>index.html?donvi=${form.orgId}</b> và mật khẩu <b>${form.adminPass}</b> để đăng nhập.`;
+    // Tự động chuyển hướng
+    setTimeout(() => {
+      window.location.href = `index.html?donvi=${form.orgId}`;
+    }, 4000);
+  } catch(e) {
+    msg.className = 'err';
+    msg.textContent = '❌ Lỗi: ' + e.message;
+    btn.textContent = 'Hoàn tất Đăng ký'; btn.disabled = false;
+  }
+}
+
+// Hiển thị form đăng ký
+function showRegister() {
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  document.getElementById('register').classList.add('on');
+  // Ẩn các nút chuyển đổi
+  document.getElementById('btnTypeCCDC').style.display = 'none';
+  document.getElementById('btnTypeTSCD').style.display = 'none';
+  document.querySelector('nav').style.display = 'none';
 }
 
 function changeType(type) {
@@ -228,13 +287,16 @@ function updateAdminUI() {
     document.getElementById('btnLogin').textContent = 'Đăng xuất Admin';
     document.getElementById('orgSelect').style.display = 'block';
     document.getElementById('appTitle').textContent = '👑 Administator';
+    document.getElementById('btnRegister').style.display = 'block'; // Sếp cũng được đăng ký
   } else if (isAdmin) {
     document.getElementById('btnLogin').textContent = 'Đăng xuất';
     document.getElementById('orgSelect').style.display = 'none';
+    document.getElementById('btnRegister').style.display = 'none';
     loadOrgTitle();
   } else {
     document.getElementById('btnLogin').textContent = 'Đăng nhập';
     document.getElementById('orgSelect').style.display = 'none';
+    document.getElementById('btnRegister').style.display = 'block'; // Người lạ được thấy nút đăng ký
     loadOrgTitle();
   }
 
@@ -324,10 +386,7 @@ document.querySelectorAll('nav button').forEach(b=>{
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
     
-    // TỰ ĐỘNG BẬT CAMERA KHI CHUYỂN SANG TAB QUÉT QR
-    if (b.dataset.t === 'scan') {
-      setTimeout(() => { startScan(); }, 100);
-    }
+    if (b.dataset.t === 'scan') { setTimeout(() => { startScan(); }, 100); }
   };
 });
 
@@ -558,10 +617,7 @@ function startScan(){
   scanner = new Html5Qrcode("reader");
   scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
     txt => { stopScan(); lookup(txt); }, ()=>{}
-  ).catch(e => {
-    // Không báo lỗi nếu người dùng chưa cấp quyền
-    console.log('Camera error:', e);
-  });
+  ).catch(e => { console.log('Camera error:', e); });
 }
 function stopScan(){
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
@@ -611,7 +667,6 @@ async function lookup(scannedText){
   } catch(e) { box.innerHTML = '<div class="err">' + e.message + '</div>'; }
 }
 
-// Hàm phụ trợ render file
 function buildFileListHTML(fileField) {
   if (!fileField) return '';
   let html = `<div style="margin-top:10px" class="file-list">`;
@@ -704,15 +759,12 @@ function renderList(){
   }).join('') + '</div>';
 }
 
-// Hàm toggle ẩn/hiện chi tiết
 function toggleDetail(headerElement) {
   const detail = headerElement.nextElementSibling;
   if (detail.classList.contains('active')) {
     detail.classList.remove('active');
     headerElement.querySelector('.right-area span').innerText = '▼';
   } else {
-    // Đóng tất cả các cái khác trước (tuỳ chọn)
-    // document.querySelectorAll('.list-detail').forEach(el => el.classList.remove('active'));
     detail.classList.add('active');
     headerElement.querySelector('.right-area span').innerText = '▲';
   }
@@ -724,7 +776,6 @@ function toggleSelect(id, checked) {
   document.getElementById('btnBulkDelete').textContent = `Xoá ${selectedIds.size} mục đã chọn`;
 }
 
-// XUẤT EXCEL
 function exportToExcel() {
   if (!items || items.length === 0) return alert('Không có dữ liệu để tải!');
   const q = (document.getElementById('search').value || '').toLowerCase();
@@ -828,6 +879,17 @@ window.onload = () => {
     else { isAdmin = true; ADMIN_PASS = savedPass; }
   }
   updateAdminUI();
+
+  // Nếu người dùng vào link không có ?donvi thì hiển thị form đăng ký
+  if(!ORG_ID) {
+    // Tự động chuyển sang tab đăng ký nếu không có orgId
+    setTimeout(() => {
+      document.querySelector('nav button[data-t="scan"]').classList.remove('on');
+      document.getElementById('scan').classList.remove('on');
+      document.getElementById('btnRegister').style.display = 'block';
+      showRegister();
+    }, 100);
+  }
 };
 </script>
 </body>

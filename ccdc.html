@@ -663,8 +663,10 @@ function toggleSelect(id, checked) {
 function downloadTemplate() {
   let headers, row;
   if (LOAI === 'CCDC') {
-    headers = ['Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng'];
-    row = ['Máy khoan Bosch', 'MAY-001', 'Tổ 1', 'Cái', 2, 1500000, 500000, 2500000, 'PXK-01', '2026-12-03', 12, 'Đang dùng'];
+    // Đã thêm cột Thành tiền vào đúng vị trí (sau Đơn giá)
+    headers = ['Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng'];
+    // Dòng mẫu: Thành tiền = 2 * 1500000 = 3000000
+    row = ['Máy khoan Bosch', 'MAY-001', 'Tổ 1', 'Cái', 2, 1500000, 3000000, 500000, 2500000, 'PXK-01', '2026-12-03', 12, 'Đang dùng'];
   } else {
     headers = ['Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản'];
     row = ['Máy tính xách tay HP', 'TSCD-01', 'MA-HP01', 'Ngân sách', 2023, 2024, 'Trung Quốc', 15000000, 1, 'Đang dùng'];
@@ -692,11 +694,24 @@ function importExcel(input) {
         if(!row[0]) continue;
         
         if (LOAI === 'CCDC') {
+          // Đọc chuẩn theo 13 cột của file Excel mẫu mới
           let dateStr = '';
-          if (row[9]) dateStr = (row[9] instanceof Date) ? row[9].toISOString().split('T')[0] : String(row[9]);
-          rowsToInsert.push({ ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', soLuong: row[4]||0, donGia: row[5]||0, giaTriPhanBo: row[6]||0, giaTriConLai: row[7]||0, soPXK: row[8]||'', ngayXuat: dateStr, thoiGianPhanBo: row[10]||0, tinhTrang: row[11]||'' });
+          if (row[10]) dateStr = (row[10] instanceof Date) ? row[10].toISOString().split('T')[0] : String(row[10]);
+          
+          rowsToInsert.push({ 
+            ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', 
+            soLuong: row[4]||0, donGia: row[5]||0, 
+            // row[6] là Thành tiền, Backend sẽ tự tính lại nên không cần gửi
+            giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, 
+            soPXK: row[9]||'', ngayXuat: dateStr, 
+            thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' 
+          });
         } else {
-          rowsToInsert.push({ ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' });
+          rowsToInsert.push({ 
+            ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', 
+            namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', 
+            nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' 
+          });
         }
       }
       showMsg('Đang import...');

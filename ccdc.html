@@ -233,22 +233,29 @@ async function registerOrg() {
   if(!form.adminPass) return alert('Vui lòng nhập Mật khẩu Admin!');
   if(!form.inviteCode) return alert('Vui lòng nhập Mã Mời!');
 
-  const btn = event.target;
-  btn.textContent = 'Đang xử lý...'; btn.disabled = true;
+  const btn = document.querySelector('#register button');
+  const oldText = btn.textContent;
+  btn.textContent = 'Đang xử lý...'; 
+  btn.disabled = true;
+  
   const msg = document.getElementById('regMsg');
+  msg.className = '';
+  msg.textContent = '';
   
   try {
     const res = await callApi('registerOrg', [form]);
     msg.className = 'ok';
     msg.innerHTML = `✅ Đăng ký thành công!<br><br>Hãy dùng link <b>index.html?donvi=${form.orgId}</b> và mật khẩu <b>${form.adminPass}</b> để đăng nhập.`;
+    
     // Tự động chuyển hướng sau 3 giây
     setTimeout(() => {
       window.location.href = `index.html?donvi=${form.orgId}`;
     }, 3000);
   } catch(e) {
     msg.className = 'err';
-    msg.textContent = '❌ Lỗi: ' + e.message;
-    btn.textContent = 'Hoàn tất Đăng ký'; btn.disabled = false;
+    msg.textContent = '❌ ' + e.message;
+    btn.textContent = oldText; 
+    btn.disabled = false;
   }
 }
 

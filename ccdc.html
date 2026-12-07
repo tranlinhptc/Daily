@@ -73,14 +73,11 @@
 <header>
   <div class="header-top">
     <span id="appTitle">📦 Quản lý</span>
-    <div style="display:flex; gap:5px;">
-      <button id="btnRegister" onclick="showRegister()" style="display:none;">Đăng ký mới</button>
-      <button id="btnLogin" onclick="toggleLogin()">Đăng nhập</button>
-    </div>
+    <button id="btnLogin" onclick="toggleLogin()">Đăng nhập</button>
   </div>
   <select id="orgSelect" onchange="changeOrg()"></select>
   
-  <div class="row" style="margin-top:5px">
+  <div class="row" style="margin-top:5px" id="typeSelector">
     <button class="type-btn active-ccdc" id="btnTypeCCDC" onclick="changeType('CCDC')">Công cụ dụng cụ</button>
     <button class="type-btn" id="btnTypeTSCD" onclick="changeType('TSCD')">Tài sản cố định</button>
   </div>
@@ -89,7 +86,7 @@
   <button class="on" data-t="scan">Quét QR</button>
   <button data-t="form">Thêm / Sửa</button>
   <button data-t="list">Danh sách</button>
-  <button data-t="register" style="display:none" id="navRegister">Đăng ký</button>
+  <button data-t="register">Đăng ký mới</button>
 </nav>
 
 <main>
@@ -229,9 +226,12 @@ async function registerOrg() {
     inviteCode: document.getElementById('reg_invite').value.trim()
   };
   
-  if(!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass || !form.inviteCode) {
-    return alert('Vui lòng điền đủ các trường có dấu *');
-  }
+  if(!form.orgId) return alert('Vui lòng nhập Mã Đơn Vị!');
+  if(!form.orgName) return alert('Vui lòng nhập Tên Đơn Vị!');
+  if(!form.sheetId) return alert('Vui lòng nhập ID Google Sheet!');
+  if(!form.folderId) return alert('Vui lòng nhập ID Thư mục Drive!');
+  if(!form.adminPass) return alert('Vui lòng nhập Mật khẩu Admin!');
+  if(!form.inviteCode) return alert('Vui lòng nhập Mã Mời!');
 
   const btn = event.target;
   btn.textContent = 'Đang xử lý...'; btn.disabled = true;
@@ -241,25 +241,15 @@ async function registerOrg() {
     const res = await callApi('registerOrg', [form]);
     msg.className = 'ok';
     msg.innerHTML = `✅ Đăng ký thành công!<br><br>Hãy dùng link <b>index.html?donvi=${form.orgId}</b> và mật khẩu <b>${form.adminPass}</b> để đăng nhập.`;
-    // Tự động chuyển hướng
+    // Tự động chuyển hướng sau 3 giây
     setTimeout(() => {
       window.location.href = `index.html?donvi=${form.orgId}`;
-    }, 4000);
+    }, 3000);
   } catch(e) {
     msg.className = 'err';
     msg.textContent = '❌ Lỗi: ' + e.message;
     btn.textContent = 'Hoàn tất Đăng ký'; btn.disabled = false;
   }
-}
-
-// Hiển thị form đăng ký
-function showRegister() {
-  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
-  document.getElementById('register').classList.add('on');
-  // Ẩn các nút chuyển đổi
-  document.getElementById('btnTypeCCDC').style.display = 'none';
-  document.getElementById('btnTypeTSCD').style.display = 'none';
-  document.querySelector('nav').style.display = 'none';
 }
 
 function changeType(type) {
@@ -287,16 +277,13 @@ function updateAdminUI() {
     document.getElementById('btnLogin').textContent = 'Đăng xuất Admin';
     document.getElementById('orgSelect').style.display = 'block';
     document.getElementById('appTitle').textContent = '👑 Administator';
-    document.getElementById('btnRegister').style.display = 'block'; // Sếp cũng được đăng ký
   } else if (isAdmin) {
     document.getElementById('btnLogin').textContent = 'Đăng xuất';
     document.getElementById('orgSelect').style.display = 'none';
-    document.getElementById('btnRegister').style.display = 'none';
     loadOrgTitle();
   } else {
     document.getElementById('btnLogin').textContent = 'Đăng nhập';
     document.getElementById('orgSelect').style.display = 'none';
-    document.getElementById('btnRegister').style.display = 'block'; // Người lạ được thấy nút đăng ký
     loadOrgTitle();
   }
 
@@ -879,17 +866,6 @@ window.onload = () => {
     else { isAdmin = true; ADMIN_PASS = savedPass; }
   }
   updateAdminUI();
-
-  // Nếu người dùng vào link không có ?donvi thì hiển thị form đăng ký
-  if(!ORG_ID) {
-    // Tự động chuyển sang tab đăng ký nếu không có orgId
-    setTimeout(() => {
-      document.querySelector('nav button[data-t="scan"]').classList.remove('on');
-      document.getElementById('scan').classList.remove('on');
-      document.getElementById('btnRegister').style.display = 'block';
-      showRegister();
-    }, 100);
-  }
 };
 </script>
 </body>

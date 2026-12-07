@@ -67,6 +67,9 @@
   .list-header .right-area { flex: none; color: #64748b; font-weight: 500; font-size: 14px; }
   .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
   .list-detail.active { display: block; }
+  
+  /* Form Đăng nhập */
+  #loginForm { max-width: 400px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 </style>
 </head>
 <body>
@@ -90,6 +93,17 @@
 </nav>
 
 <main>
+  <!-- FORM ĐĂNG NHẬP -->
+  <section id="login" class="pane" style="max-width: 400px; margin: 0 auto;">
+    <h3 style="text-align: center; color: #1a56db; margin-bottom: 20px;">Đăng nhập Hệ thống</h3>
+    <label>Mã Đơn Vị (hoặc bỏ trống nếu là Sếp)</label>
+    <input id="login_org" placeholder="VD: D1, ongA...">
+    <label>Mật khẩu</label>
+    <input id="login_pass" type="password">
+    <button class="btn green" onclick="doLogin()" style="margin-top: 20px;">Đăng nhập</button>
+    <div id="loginMsg"></div>
+  </section>
+
   <!-- TAB QUÉT QR -->
   <section id="scan" class="pane on">
     <div id="reader"></div>
@@ -98,6 +112,7 @@
 
   <!-- TAB THÊM / SỬA -->
   <section id="form" class="pane">
+    <!-- Form giữ nguyên như cũ -->
     <div class="admin-only" style="margin-bottom:10px">
       <div class="row">
         <button class="btn purple" style="margin-top:0; padding:10px" onclick="resetForm()">➕ Thêm mới</button>
@@ -160,7 +175,7 @@
   <section id="register" class="pane">
     <h3 style="text-align: center; color: #1a56db; margin-bottom: 20px;">Đăng ký Đơn vị mới</h3>
     <div class="row">
-      <div><label>Mã Đơn Vị * (VD: D1)</label><input id="reg_id" placeholder="Viết liền không dấu"></div>
+      <div><label>Mã Đơn Vị *</label><input id="reg_id" placeholder="Viết liền không dấu (VD: D1)"></div>
       <div><label>Tên Đơn Vị *</label><input id="reg_name" placeholder="Đội 1..."></div>
     </div>
     <div class="row">
@@ -180,7 +195,7 @@
 </main>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; 
+const WEB_APP_URL = 'https://script.google.com/macros/s/...../exec'; // <-- SỬA LINK EXEC CỦA MÀY VÀO ĐÂY
 const SUPER_PASS = 'Super@123';
 
 let ORG_ID = new URLSearchParams(window.location.search).get('donvi') || '';
@@ -214,6 +229,42 @@ async function callApi(funcName, args = []) {
   } catch (err) { throw new Error(err.message); }
 }
 
+// Xử lý Đăng nhập
+async function doLogin() {
+  const org = document.getElementById('login_org').value.trim();
+  const pass = document.getElementById('login_pass').value.trim();
+  const msg = document.getElementById('loginMsg');
+  
+  if(!pass) return alert("Nhập mật khẩu!");
+  
+  if (pass === SUPER_PASS) {
+    ORG_ID = 'ALL'; ADMIN_PASS = pass;
+    isSuperAdmin = true; isAdmin = false;
+    localStorage.setItem('admin_pass', pass);
+    msg.className = 'ok'; msg.innerText = 'Đăng nhập Sếp thành công!';
+    setTimeout(() => { updateAdminUI(); document.querySelector('nav button[data-t="scan"]').click(); }, 1000);
+    return;
+  }
+  
+  if(!org) return alert("Nhập Mã Đơn Vị!");
+  
+  ORG_ID = org;
+  ADMIN_PASS = pass;
+  
+  try {
+    const res = await callApi('checkAuth');
+    if(res.role === 'admin') {
+      isAdmin = true; isSuperAdmin = false;
+      localStorage.setItem('admin_pass', pass);
+      localStorage.setItem('org_id', org);
+      msg.className = 'ok'; msg.innerText = 'Đăng nhập thành công!';
+      setTimeout(() => { updateAdminUI(); document.querySelector('nav button[data-t="scan"]').click(); }, 1000);
+    }
+  } catch(e) {
+    msg.className = 'err'; msg.innerText = 'Sai mật khẩu hoặc lỗi: ' + e.message;
+  }
+}
+
 // Xử lý Đăng ký
 async function registerOrg() {
   const form = {
@@ -233,29 +284,26 @@ async function registerOrg() {
   if(!form.adminPass) return alert('Vui lòng nhập Mật khẩu Admin!');
   if(!form.inviteCode) return alert('Vui lòng nhập Mã Mời!');
 
-  const btn = document.querySelector('#register button');
-  const oldText = btn.textContent;
-  btn.textContent = 'Đang xử lý...'; 
-  btn.disabled = true;
-  
+  const btn = event.target;
+  btn.textContent = 'Đang xử lý...'; btn.disabled = true;
   const msg = document.getElementById('regMsg');
-  msg.className = '';
-  msg.textContent = '';
   
   try {
     const res = await callApi('registerOrg', [form]);
     msg.className = 'ok';
-    msg.innerHTML = `✅ Đăng ký thành công!<br><br>Hãy dùng link <b>index.html?donvi=${form.orgId}</b> và mật khẩu <b>${form.adminPass}</b> để đăng nhập.`;
+    msg.innerHTML = `✅ Đăng ký thành công!<br>Đang chuyển sang trang Đăng nhập...`;
     
-    // Tự động chuyển hướng sau 3 giây
     setTimeout(() => {
-      window.location.href = `index.html?donvi=${form.orgId}`;
-    }, 3000);
+      // Chuyển sang tab đăng nhập và điền sẵn mã đơn vị
+      document.querySelector('nav button[data-t="login"]').click();
+      document.getElementById('login_org').value = form.orgId;
+      document.getElementById('login_pass').value = form.adminPass;
+      document.getElementById('loginMsg').innerText = "Vui lòng bấm Đăng nhập.";
+    }, 2000);
   } catch(e) {
     msg.className = 'err';
     msg.textContent = '❌ ' + e.message;
-    btn.textContent = oldText; 
-    btn.disabled = false;
+    btn.textContent = 'Hoàn tất Đăng ký'; btn.disabled = false;
   }
 }
 
@@ -303,44 +351,27 @@ function updateAdminUI() {
 }
 
 async function loadOrgTitle() {
-  if(!ORG_ID) { document.getElementById('appTitle').textContent = '📦 Quản lý'; return; }
+  if(!ORG_ID || ORG_ID === 'ALL') { document.getElementById('appTitle').textContent = '📦 Quản lý'; return; }
   try {
     const tenDonVi = await callApi('getOrgInfo');
     document.getElementById('appTitle').textContent = '📦 ' + tenDonVi;
   } catch(e) { document.getElementById('appTitle').textContent = '📦 ' + ORG_ID; }
 }
 
-async function toggleLogin() {
+function toggleLogin() {
   if (isAdmin || isSuperAdmin) {
-    isAdmin = false; isSuperAdmin = false; ADMIN_PASS = '';
+    isAdmin = false; isSuperAdmin = false; ADMIN_PASS = ''; ORG_ID = '';
     localStorage.removeItem('admin_pass');
+    localStorage.removeItem('org_id');
     updateAdminUI();
-    showMsg('Đã đăng xuất!', true);
+    document.querySelector('nav button[data-t="login"]').click();
   } else {
-    const pin = prompt("Nhập mật khẩu:");
-    if (!pin) return;
-    
-    if (pin === SUPER_PASS) {
-      isSuperAdmin = true; isAdmin = false; ADMIN_PASS = pin;
-      localStorage.setItem('admin_pass', pin);
-      loadOrgList(); 
-      updateAdminUI();
+    // Nếu chưa có ORG_ID thì chuyển sang tab login
+    if(!ORG_ID || ORG_ID === 'ALL') {
+      document.querySelector('nav button[data-t="login"]').click();
     } else {
-      if (!ORG_ID) return alert("Vui lòng mở đúng link của đơn vị (?donvi=...)");
-      ADMIN_PASS = pin; 
-      
-      try {
-        const res = await callApi('checkAuth');
-        if(res.role === 'admin') {
-          isAdmin = true; isSuperAdmin = false;
-          localStorage.setItem('admin_pass', pin);
-          updateAdminUI();
-          showMsg('Đăng nhập Admin đội thành công!', true);
-        }
-      } catch(err) {
-        ADMIN_PASS = '';
-        alert('Sai mật khẩu hoặc lỗi kết nối: ' + err.message);
-      }
+      document.querySelector('nav button[data-t="login"]').click();
+      document.getElementById('login_org').value = ORG_ID;
     }
   }
 }
@@ -393,6 +424,7 @@ function showMsg(txt, ok=true){
 }
 
 function handleFileSelect(input) {
+  // Giữ nguyên
   const files = input.files;
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -413,9 +445,7 @@ function handleFileSelect(input) {
           addToPreview(dataUrl, file.name);
         };
         img.src = dataUrl;
-      } else {
-        addToPreview(dataUrl, file.name);
-      }
+      } else { addToPreview(dataUrl, file.name); }
     };
     reader.readAsDataURL(file);
   }
@@ -423,10 +453,10 @@ function handleFileSelect(input) {
 }
 
 function addToPreview(base64, fileName) {
+  // Giữ nguyên
   currentFiles.push({ base64: base64, name: fileName });
   const div = document.createElement('div');
   div.className = 'file-item-img';
-  
   if (base64.startsWith('data:image')) {
     div.innerHTML = `<img src="${base64}"><a>${fileName}</a>`;
   } else {
@@ -437,6 +467,7 @@ function addToPreview(base64, fileName) {
 }
 
 async function saveItem(isUpdate){
+  // Giữ nguyên
   let d = {};
   if (LOAI === 'CCDC') {
     d = { ten: document.getElementById('ccdc_ten').value.trim(), ma: document.getElementById('ccdc_ma').value.trim(),
@@ -454,23 +485,18 @@ async function saveItem(isUpdate){
   }
   
   if(!d.ten) return showMsg('Nhập Tên!', false);
-
   showMsg('Đang xử lý...');
   document.getElementById('btnSave').disabled = true;
   document.getElementById('btnUpdate').disabled = true;
 
   try {
     let fileUrls = [...currentFileUrls];
-    
     if (currentFiles.length > 0) {
       showMsg(`Đang upload ${currentFiles.length} file...`);
-      const uploadPromises = currentFiles.map(fileObj => 
-        callApi('uploadFile', [fileObj.base64, fileObj.name])
-      );
+      const uploadPromises = currentFiles.map(fileObj => callApi('uploadFile', [fileObj.base64, fileObj.name]));
       const newUrls = await Promise.all(uploadPromises);
       fileUrls = fileUrls.concat(newUrls);
     }
-    
     d.files = fileUrls.join(',');
 
     let res;
@@ -496,16 +522,14 @@ async function saveItem(isUpdate){
 }
 
 function showQR(id){
+  // Giữ nguyên
   const wrap = document.getElementById('qrwrap');
   wrap.style.display = 'block';
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
-  
   const baseUrl = window.location.href.split('?')[0].replace('index.html', ''); 
   const publicLink = `${baseUrl}info.html?donvi=${ORG_ID}&id=${id}`;
-  
   qrInstance = new QRCode(box, { text: publicLink, width: 220, height: 220 });
-  
   const linkText = document.createElement('div');
   linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:5px; word-break:break-all;";
   linkText.innerText = publicLink;
@@ -526,7 +550,6 @@ function resetForm(){
   document.getElementById('btnDelete').style.display = 'none';
   document.getElementById('msg').textContent = '';
   document.getElementById('qrwrap').style.display = 'none';
-  
   document.getElementById('filePreviewList').innerHTML = '';
   currentFiles = [];
   currentFileUrls = [];
@@ -534,9 +557,9 @@ function resetForm(){
 }
 
 function fillForm(item) {
+  // Giữ nguyên
   resetForm();
   currentEditId = item['ID'] || ''; 
-  
   if (LOAI === 'CCDC') {
     document.getElementById('ccdc_ten').value = item['Tên công cụ dụng cụ'] || '';
     document.getElementById('ccdc_ma').value = item['Mã CCDC'] || '';
@@ -562,7 +585,6 @@ function fillForm(item) {
     document.getElementById('tscd_sl').value = item['Số lượng'] || 0;
     document.getElementById('tscd_hienTrang').value = item['Hiện trạng tài sản'] || '';
   }
-
   const fileField = item['Hình ảnh & File'] || '';
   if (fileField) {
     currentFileUrls = fileField.split(',').filter(u => u);
@@ -577,7 +599,6 @@ function fillForm(item) {
       document.getElementById('filePreviewList').appendChild(div);
     });
   }
-
   if(isAdmin || isSuperAdmin) {
     document.getElementById('btnSave').style.display = 'none';
     document.getElementById('btnUpdate').style.display = 'block';
@@ -588,6 +609,7 @@ function fillForm(item) {
 }
 
 async function deleteCurrent() {
+  // Giữ nguyên
   if(!currentEditId) return;
   if(!confirm('Xoá mục này? Không thể hoàn tác!')) return;
   try {
@@ -598,6 +620,7 @@ async function deleteCurrent() {
 }
 
 async function bulkDelete() {
+  // Giữ nguyên
   if(selectedIds.size === 0) return alert('Chưa chọn mục nào!');
   if(!confirm(`Xoá ${selectedIds.size} mục đã chọn?`)) return;
   try {
@@ -607,6 +630,7 @@ async function bulkDelete() {
 }
 
 function startScan(){
+  // Giữ nguyên
   if (scanner) return;
   scanner = new Html5Qrcode("reader");
   scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
@@ -614,26 +638,25 @@ function startScan(){
   ).catch(e => { console.log('Camera error:', e); });
 }
 function stopScan(){
+  // Giữ nguyên
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
 }
 
 async function lookup(scannedText){
+  // Giữ nguyên
   const box = document.getElementById('result');
   if(!scannedText) return;
   if(ORG_ID === 'ALL') { box.innerHTML = '<div class="err">Vui lòng chọn 1 đơn vị cụ thể!</div>'; return; }
-
   let id = scannedText;
   if (scannedText.includes('?id=')) {
     const urlParams = new URLSearchParams(scannedText.split('?')[1]);
     id = urlParams.get('id');
   }
-
   box.innerHTML = '<div class="muted">Đang tra...</div>';
   
   try {
     const item = await callApi('findItem', [id]); 
     if(!item){ box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
-    
     let html = '<div class="card">';
     if(LOAI === 'CCDC') {
       html += `<div class="kv"><b>Tên CCDC</b><span class="val">${item['Tên công cụ dụng cụ']}</span></div>`;
@@ -649,9 +672,7 @@ async function lookup(scannedText){
       html += `<div class="kv"><b>Nguyên giá</b><span class="val">${formatMoney(item['Nguyên giá'])} đ</span></div>`;
       html += `<div class="kv"><b>Hiện trạng</b><span class="val">${item['Hiện trạng tài sản']||'---'}</span></div>`;
     }
-    
     html += buildFileListHTML(item['Hình ảnh & File']);
-    
     if(isAdmin || isSuperAdmin) {
       const itemJson = encodeURIComponent(JSON.stringify(item));
       html += `<button class="btn warning" style="margin-top:10px" onclick="fillForm(JSON.parse(decodeURIComponent('${itemJson}')))">✏️ Sửa thông tin</button>`;
@@ -662,6 +683,7 @@ async function lookup(scannedText){
 }
 
 function buildFileListHTML(fileField) {
+  // Giữ nguyên
   if (!fileField) return '';
   let html = `<div style="margin-top:10px" class="file-list">`;
   fileField.split(',').filter(u=>u).forEach(url => {
@@ -677,6 +699,7 @@ function buildFileListHTML(fileField) {
 }
 
 async function loadList(){
+  // Giữ nguyên
   const body = document.getElementById('listBody');
   if (ORG_ID === 'ALL' && !isSuperAdmin) {
     body.innerHTML = '<div class="muted">Vui lòng chọn đơn vị hoặc đăng nhập Sếp.</div>'; return;
@@ -690,25 +713,22 @@ async function loadList(){
 }
 
 function renderList(){
+  // Giữ nguyên
   const q = (document.getElementById('search').value || '').toLowerCase();
   const body = document.getElementById('listBody');
   if (!items || items.length === 0) { body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
-
   const filt = items.filter(i => {
     const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
     return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
   });
-  
   if(!filt.length){ body.innerHTML = '<div class="muted">Không tìm thấy kết quả</div>'; return; }
-  
   document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0 && ORG_ID !== 'ALL') ? 'block' : 'none';
 
   body.innerHTML = '<div class="card" style="padding: 0 14px;">' + filt.map(i=>{
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     let code = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
     const titleClass = LOAI === 'CCDC' ? 'ten-ccdc' : 'ten-tscd';
-    
     let detailHtml = '';
     if(LOAI === 'CCDC') {
       detailHtml += `<div class="kv"><b>Bộ phận SD</b><span class="val">${i['Bộ phận sử dụng']||'---'}</span></div>`;
@@ -722,14 +742,11 @@ function renderList(){
       detailHtml += `<div class="kv"><b>Nguyên giá</b><span class="val">${formatMoney(i['Nguyên giá'])} đ</span></div>`;
       detailHtml += `<div class="kv"><b>Hiện trạng</b><span class="val">${i['Hiện trạng tài sản']||'---'}</span></div>`;
     }
-    
     detailHtml += buildFileListHTML(i['Hình ảnh & File']);
-    
     if(isAdmin || isSuperAdmin) {
       const itemJson = encodeURIComponent(JSON.stringify(i));
       detailHtml += `<button class="btn warning" style="margin-top:10px" onclick="event.stopPropagation(); fillForm(JSON.parse(decodeURIComponent('${itemJson}')))">✏️ Sửa thông tin</button>`;
     }
-
     return `
     <div class="list-item">
       <div class="list-header" onclick="toggleDetail(this)">
@@ -754,6 +771,7 @@ function renderList(){
 }
 
 function toggleDetail(headerElement) {
+  // Giữ nguyên
   const detail = headerElement.nextElementSibling;
   if (detail.classList.contains('active')) {
     detail.classList.remove('active');
@@ -765,12 +783,14 @@ function toggleDetail(headerElement) {
 }
 
 function toggleSelect(id, checked) {
+  // Giữ nguyên
   if(checked) selectedIds.add(id); else selectedIds.delete(id);
   document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0) ? 'block' : 'none';
   document.getElementById('btnBulkDelete').textContent = `Xoá ${selectedIds.size} mục đã chọn`;
 }
 
 function exportToExcel() {
+  // Giữ nguyên
   if (!items || items.length === 0) return alert('Không có dữ liệu để tải!');
   const q = (document.getElementById('search').value || '').toLowerCase();
   const filt = items.filter(i => {
@@ -779,28 +799,18 @@ function exportToExcel() {
     return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
   });
   if (!filt.length) return alert('Không có dữ liệu phù hợp để tải!');
-
   let exportData = [];
   if (LOAI === 'CCDC') {
     exportData.push(['ID', 'STT', 'Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng', 'Hình ảnh & File']);
     filt.forEach(i => {
-      exportData.push([
-        i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], 
-        i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], 
-        i['Số PXK'], i['Ngày xuất kho'], i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']
-      ]);
+      exportData.push([i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], i['Số PXK'], i['Ngày xuất kho'], i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']]);
     });
   } else {
     exportData.push(['ID', 'STT', 'Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản', 'Hình ảnh & File']);
     filt.forEach(i => {
-      exportData.push([
-        i['ID'], i['STT'], i['Tên TSCĐ và ký hiệu'], i['Số thẻ TSCĐ'], i['Mã số TSCĐ'], i['Nguồn vốn'], 
-        i['Năm sản xuất'], i['Năm đưa vào sử dụng'], i['Nước sản xuất'], i['Nguyên giá'], 
-        i['Số lượng'], i['Hiện trạng tài sản'], i['Hình ảnh & File']
-      ]);
+      exportData.push([i['ID'], i['STT'], i['Tên TSCĐ và ký hiệu'], i['Số thẻ TSCĐ'], i['Mã số TSCĐ'], i['Nguồn vốn'], i['Năm sản xuất'], i['Năm đưa vào sử dụng'], i['Nước sản xuất'], i['Nguyên giá'], i['Số lượng'], i['Hiện trạng tài sản'], i['Hình ảnh & File']]);
     });
   }
-
   const ws = XLSX.utils.aoa_to_sheet(exportData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "DanhSach");
@@ -808,6 +818,7 @@ function exportToExcel() {
 }
 
 function downloadTemplate() {
+  // Giữ nguyên
   let headers, row;
   if (LOAI === 'CCDC') {
     headers = ['Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng'];
@@ -823,6 +834,7 @@ function downloadTemplate() {
 }
 
 function importExcel(input) {
+  // Giữ nguyên
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -833,28 +845,15 @@ function importExcel(input) {
       const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
       if (json.length < 2) throw new Error("File không có dữ liệu!");
       const rowsToInsert = [];
-      
       for(let i = 1; i < json.length; i++) {
         const row = json[i];
         if(!row[0]) continue;
-        
         if (LOAI === 'CCDC') {
           let dateStr = '';
           if (row[10]) dateStr = (row[10] instanceof Date) ? row[10].toISOString().split('T')[0] : String(row[10]);
-          
-          rowsToInsert.push({ 
-            ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', 
-            soLuong: row[4]||0, donGia: row[5]||0, 
-            giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, 
-            soPXK: row[9]||'', ngayXuat: dateStr, 
-            thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' 
-          });
+          rowsToInsert.push({ ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', soLuong: row[4]||0, donGia: row[5]||0, giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, soPXK: row[9]||'', ngayXuat: dateStr, thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' });
         } else {
-          rowsToInsert.push({ 
-            ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', 
-            namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', 
-            nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' 
-          });
+          rowsToInsert.push({ ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' });
         }
       }
       showMsg('Đang import...');
@@ -868,9 +867,16 @@ function importExcel(input) {
 
 window.onload = () => {
   const savedPass = localStorage.getItem('admin_pass');
+  const savedOrg = localStorage.getItem('org_id');
+  
   if (savedPass) {
-    if(savedPass === SUPER_PASS) { isSuperAdmin = true; ADMIN_PASS = savedPass; loadOrgList(); }
-    else { isAdmin = true; ADMIN_PASS = savedPass; }
+    if(savedPass === SUPER_PASS) { 
+      isSuperAdmin = true; ADMIN_PASS = savedPass; ORG_ID = 'ALL';
+      loadOrgList(); 
+    }
+    else if (savedOrg) { 
+      isAdmin = true; ADMIN_PASS = savedPass; ORG_ID = savedOrg; 
+    }
   }
   updateAdminUI();
 };

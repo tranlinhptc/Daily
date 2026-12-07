@@ -60,6 +60,20 @@
   .type-btn { border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 600; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
   .type-btn.active-ccdc { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
   .type-btn.active-tscd { background: #ea580c; color: #fff; border-color: #ea580c; }
+
+  /* CSS cho danh sách dạng Accordion */
+  .list-item { border-bottom: 1px solid #eef1f6; }
+  .list-item:last-child { border-bottom: none; }
+  .list-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
+  .list-header:hover { background: #f8fafc; }
+  .list-header .title-area { flex: 1; text-align: left; }
+  .list-header .title-area .name { font-size: 15px; }
+  .list-header .title-area .code { color: #64748b; font-size: 13px; font-weight: 400; margin-top: 2px; }
+  .list-header .right-area { flex: none; color: #64748b; font-weight: 500; font-size: 14px; }
+  
+  /* Chi tiết ẩn/hiện */
+  .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
+  .list-detail.active { display: block; }
 </style>
 </head>
 <body>
@@ -83,15 +97,14 @@
 </nav>
 
 <main>
+  <!-- TAB QUÉT QR -->
   <section id="scan" class="pane on">
-    <button class="btn" id="startScan" onclick="startScan()">📷 Bật camera quét</button>
-    <button class="btn sec" onclick="stopScan()">Tắt camera</button>
     <div id="reader"></div>
     <div id="result"></div>
   </section>
 
+  <!-- TAB THÊM / SỬA -->
   <section id="form" class="pane">
-    <!-- Thanh công cụ cho Admin -->
     <div class="admin-only" style="margin-bottom:10px">
       <div class="row">
         <button class="btn purple" style="margin-top:0; padding:10px" onclick="resetForm()">➕ Thêm mới</button>
@@ -142,15 +155,19 @@
     </div>
   </section>
 
+  <!-- TAB DANH SÁCH -->
   <section id="list" class="pane">
-    <input id="search" placeholder="🔍 Tìm kiếm..." oninput="renderList()">
-    <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:10px" onclick="bulkDelete()">Xoá mục đã chọn</button>
+    <div class="row" style="margin-bottom:10px;">
+      <input id="search" placeholder="🔍 Tìm kiếm..." oninput="renderList()" style="flex:2">
+      <button class="btn sec" style="margin-top:0; flex:1; padding:10px;" onclick="exportToExcel()">📥 Tải Excel</button>
+    </div>
+    <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:0; margin-bottom:10px;" onclick="bulkDelete()">Xoá mục đã chọn</button>
     <div id="listBody" class="muted">Đang tải...</div>
   </section>
 </main>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; // <-- LINK CỦA MÀY
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; 
 const SUPER_PASS = 'Super@123';
 
 let ORG_ID = new URLSearchParams(window.location.search).get('donvi') || '';
@@ -302,14 +319,21 @@ document.querySelectorAll('nav button').forEach(b=>{
     document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
     document.getElementById(b.dataset.t).classList.add('on');
+    
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
+    
+    // TỰ ĐỘNG BẬT CAMERA KHI CHUYỂN SANG TAB QUÉT QR
+    if (b.dataset.t === 'scan') {
+      setTimeout(() => { startScan(); }, 100);
+    }
   };
 });
 
 function showMsg(txt, ok=true){
   const el = document.getElementById('msg');
+  if(!el) return alert(txt);
   el.className = ok ? 'ok' : 'err';
   el.textContent = txt;
   if(ok) setTimeout(()=>{el.textContent='';el.className='';}, 4000);
@@ -410,7 +434,7 @@ async function saveItem(isUpdate){
     
     document.getElementById('btnSave').disabled = false;
     document.getElementById('btnUpdate').disabled = false;
-    if(isUpdate) document.querySelector('nav button[data-t="scan"]').click();
+    if(isUpdate) document.querySelector('nav button[data-t="list"]').click();
   } catch(e) {
     showMsg('❌ ' + e.message, false);
     document.getElementById('btnSave').disabled = false;
@@ -424,15 +448,11 @@ function showQR(id){
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
   
-  // Lấy đường dẫn gốc của GitHub Pages (VD: https://tranlinhptc.github.io/Daily/)
   const baseUrl = window.location.href.split('?')[0].replace('index.html', ''); 
-  
-  // Trỏ đến file info.html
   const publicLink = `${baseUrl}info.html?donvi=${ORG_ID}&id=${id}`;
   
   qrInstance = new QRCode(box, { text: publicLink, width: 220, height: 220 });
   
-  // Hiển thị link bên dưới để mày test
   const linkText = document.createElement('div');
   linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:5px; word-break:break-all;";
   linkText.innerText = publicLink;
@@ -440,7 +460,7 @@ function showQR(id){
 }
 
 function resetForm(){
-  document.querySelectorAll('#form input').forEach(el=>el.value='');
+  document.querySelectorAll('#form input, #form textarea').forEach(el=>el.value='');
   if(LOAI === 'CCDC') {
     document.getElementById('ccdc_sl').value = 1; document.getElementById('ccdc_dg').value = '0';
     document.getElementById('ccdc_gtpb').value = '0'; document.getElementById('ccdc_gtcl').value = '0';
@@ -520,7 +540,7 @@ async function deleteCurrent() {
   try {
     await callApi('deleteItems', [[currentEditId]]);
     showMsg('✅ Đã xoá!'); resetForm();
-    document.querySelector('nav button[data-t="scan"]').click();
+    document.querySelector('nav button[data-t="list"]').click();
   } catch(e) { showMsg('❌ Lỗi: ' + e.message, false); }
 }
 
@@ -538,7 +558,10 @@ function startScan(){
   scanner = new Html5Qrcode("reader");
   scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
     txt => { stopScan(); lookup(txt); }, ()=>{}
-  ).catch(e => alert('Không mở được camera: ' + e));
+  ).catch(e => {
+    // Không báo lỗi nếu người dùng chưa cấp quyền
+    console.log('Camera error:', e);
+  });
 }
 function stopScan(){
   if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
@@ -549,18 +572,15 @@ async function lookup(scannedText){
   if(!scannedText) return;
   if(ORG_ID === 'ALL') { box.innerHTML = '<div class="err">Vui lòng chọn 1 đơn vị cụ thể!</div>'; return; }
 
-  // --- ĐOẠN CODE MỚI THÊM VÀO ĐỂ TỰ ĐỘNG LỌC LẤY ID ---
   let id = scannedText;
   if (scannedText.includes('?id=')) {
     const urlParams = new URLSearchParams(scannedText.split('?')[1]);
     id = urlParams.get('id');
   }
-  // -----------------------------------------------------
 
   box.innerHTML = '<div class="muted">Đang tra...</div>';
   
   try {
-    // Truyền ID đã được lọc sạch vào API
     const item = await callApi('findItem', [id]); 
     if(!item){ box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
     
@@ -580,19 +600,7 @@ async function lookup(scannedText){
       html += `<div class="kv"><b>Hiện trạng</b><span class="val">${item['Hiện trạng tài sản']||'---'}</span></div>`;
     }
     
-    const fileField = item['Hình ảnh & File'] || '';
-    if (fileField) {
-      html += `<div style="margin-top:10px" class="file-list">`;
-      fileField.split(',').filter(u=>u).forEach(url => {
-        const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-        if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}"></a></div>`;
-        else {
-          const ext = url.split('.').pop().substring(0,3).toUpperCase();
-          html += `<div class="file-item-img"><a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a></div>`;
-        }
-      });
-      html += `</div>`;
-    }
+    html += buildFileListHTML(item['Hình ảnh & File']);
     
     if(isAdmin || isSuperAdmin) {
       const itemJson = encodeURIComponent(JSON.stringify(item));
@@ -601,6 +609,22 @@ async function lookup(scannedText){
     html += '</div>';
     box.innerHTML = html;
   } catch(e) { box.innerHTML = '<div class="err">' + e.message + '</div>'; }
+}
+
+// Hàm phụ trợ render file
+function buildFileListHTML(fileField) {
+  if (!fileField) return '';
+  let html = `<div style="margin-top:10px" class="file-list">`;
+  fileField.split(',').filter(u=>u).forEach(url => {
+    const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
+    if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}"></a></div>`;
+    else {
+      const ext = url.split('.').pop().substring(0,3).toUpperCase();
+      html += `<div class="file-item-img"><a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a></div>`;
+    }
+  });
+  html += `</div>`;
+  return html;
 }
 
 async function loadList(){
@@ -631,27 +655,67 @@ function renderList(){
   
   document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0 && ORG_ID !== 'ALL') ? 'block' : 'none';
 
-  body.innerHTML = '<div class="card">' + filt.map(i=>{
+  body.innerHTML = '<div class="card" style="padding: 0 14px;">' + filt.map(i=>{
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     let code = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
-    
-    // Phân biệt màu
     const titleClass = LOAI === 'CCDC' ? 'ten-ccdc' : 'ten-tscd';
     
-    // Chỉ hiển thị số lượng
-    const extra = `<span style="flex:none; text-align:left; color:#64748b; font-weight:500;">SL: ${i['Số lượng']} ${LOAI === 'CCDC' ? (i['ĐVT']||'') : ''}</span>`;
+    let detailHtml = '';
+    if(LOAI === 'CCDC') {
+      detailHtml += `<div class="kv"><b>Bộ phận SD</b><span class="val">${i['Bộ phận sử dụng']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Số lượng</b><span class="val">${i['Số lượng']} ${i['ĐVT']||''}</span></div>`;
+      detailHtml += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(i['Đơn giá'])} đ</span></div>`;
+      detailHtml += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(i['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(i['Giá trị còn lại'])} đ</span></div>`;
+      detailHtml += `<div class="kv"><b>Tình trạng</b><span class="val">${i['Tình trạng']||'---'}</span></div>`;
+    } else {
+      detailHtml += `<div class="kv"><b>Số thẻ</b><span class="val">${i['Số thẻ TSCĐ']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Mã số</b><span class="val">${i['Mã số TSCĐ']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Nguyên giá</b><span class="val">${formatMoney(i['Nguyên giá'])} đ</span></div>`;
+      detailHtml += `<div class="kv"><b>Hiện trạng</b><span class="val">${i['Hiện trạng tài sản']||'---'}</span></div>`;
+    }
+    
+    detailHtml += buildFileListHTML(i['Hình ảnh & File']);
+    
+    if(isAdmin || isSuperAdmin) {
+      const itemJson = encodeURIComponent(JSON.stringify(i));
+      detailHtml += `<button class="btn warning" style="margin-top:10px" onclick="event.stopPropagation(); fillForm(JSON.parse(decodeURIComponent('${itemJson}')))">✏️ Sửa thông tin</button>`;
+    }
 
     return `
-    <div class="kv" style="align-items:center; justify-content: space-between; text-align: left;">
-      ${(isAdmin || isSuperAdmin) && ORG_ID !== 'ALL' ? `<div class="checkbox-cell"><input type="checkbox" onchange="toggleSelect('${i['ID']}', this.checked)" ${selectedIds.has(i['ID'])?'checked':''}></div>` : ''}
-      <b style="width:auto; flex:1; padding-right: 10px;" onclick="if('${ORG_ID}'!=='ALL'){document.querySelector('nav button[data-t=scan]').click();lookup('${i['ID']}')}">
-        <span class="${titleClass}">${title}</span>
-        ${i['_OrgName'] ? `<span class="org-badge">${i['_OrgName']}</span>` : ''}
-        ${code ? `<br><span style="color:#64748b;font-size:13px; font-weight: 400;">Mã: ${code}</span>` : ''}
-      </b>
-      ${extra}
+    <div class="list-item">
+      <div class="list-header" onclick="toggleDetail(this)">
+        <div class="checkbox-cell" onclick="event.stopPropagation();">
+          ${(isAdmin || isSuperAdmin) && ORG_ID !== 'ALL' ? `<input type="checkbox" onchange="toggleSelect('${i['ID']}', this.checked)" ${selectedIds.has(i['ID'])?'checked':''}>` : ''}
+        </div>
+        <div class="title-area">
+          <div class="name ${titleClass}">${title}</div>
+          ${i['_OrgName'] ? `<span class="org-badge">${i['_OrgName']}</span>` : ''}
+          ${code ? `<div class="code">Mã: ${code}</div>` : ''}
+        </div>
+        <div class="right-area">
+          SL: ${i['Số lượng']} ${LOAI === 'CCDC' ? (i['ĐVT']||'') : ''}
+          <span style="font-size:10px; margin-left:5px;">▼</span>
+        </div>
+      </div>
+      <div class="list-detail">
+        ${detailHtml}
+      </div>
     </div>`;
   }).join('') + '</div>';
+}
+
+// Hàm toggle ẩn/hiện chi tiết
+function toggleDetail(headerElement) {
+  const detail = headerElement.nextElementSibling;
+  if (detail.classList.contains('active')) {
+    detail.classList.remove('active');
+    headerElement.querySelector('.right-area span').innerText = '▼';
+  } else {
+    // Đóng tất cả các cái khác trước (tuỳ chọn)
+    // document.querySelectorAll('.list-detail').forEach(el => el.classList.remove('active'));
+    detail.classList.add('active');
+    headerElement.querySelector('.right-area span').innerText = '▲';
+  }
 }
 
 function toggleSelect(id, checked) {
@@ -660,12 +724,48 @@ function toggleSelect(id, checked) {
   document.getElementById('btnBulkDelete').textContent = `Xoá ${selectedIds.size} mục đã chọn`;
 }
 
+// XUẤT EXCEL
+function exportToExcel() {
+  if (!items || items.length === 0) return alert('Không có dữ liệu để tải!');
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const filt = items.filter(i => {
+    const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
+    const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
+    return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
+  });
+  if (!filt.length) return alert('Không có dữ liệu phù hợp để tải!');
+
+  let exportData = [];
+  if (LOAI === 'CCDC') {
+    exportData.push(['ID', 'STT', 'Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng', 'Hình ảnh & File']);
+    filt.forEach(i => {
+      exportData.push([
+        i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], 
+        i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], 
+        i['Số PXK'], i['Ngày xuất kho'], i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']
+      ]);
+    });
+  } else {
+    exportData.push(['ID', 'STT', 'Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản', 'Hình ảnh & File']);
+    filt.forEach(i => {
+      exportData.push([
+        i['ID'], i['STT'], i['Tên TSCĐ và ký hiệu'], i['Số thẻ TSCĐ'], i['Mã số TSCĐ'], i['Nguồn vốn'], 
+        i['Năm sản xuất'], i['Năm đưa vào sử dụng'], i['Nước sản xuất'], i['Nguyên giá'], 
+        i['Số lượng'], i['Hiện trạng tài sản'], i['Hình ảnh & File']
+      ]);
+    });
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "DanhSach");
+  XLSX.writeFile(wb, `DanhSach_${LOAI}_${new Date().getTime()}.xlsx`);
+}
+
 function downloadTemplate() {
   let headers, row;
   if (LOAI === 'CCDC') {
-    // Đã thêm cột Thành tiền vào đúng vị trí (sau Đơn giá)
     headers = ['Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng'];
-    // Dòng mẫu: Thành tiền = 2 * 1500000 = 3000000
     row = ['Máy khoan Bosch', 'MAY-001', 'Tổ 1', 'Cái', 2, 1500000, 3000000, 500000, 2500000, 'PXK-01', '2026-12-03', 12, 'Đang dùng'];
   } else {
     headers = ['Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản'];
@@ -694,14 +794,12 @@ function importExcel(input) {
         if(!row[0]) continue;
         
         if (LOAI === 'CCDC') {
-          // Đọc chuẩn theo 13 cột của file Excel mẫu mới
           let dateStr = '';
           if (row[10]) dateStr = (row[10] instanceof Date) ? row[10].toISOString().split('T')[0] : String(row[10]);
           
           rowsToInsert.push({ 
             ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', 
             soLuong: row[4]||0, donGia: row[5]||0, 
-            // row[6] là Thành tiền, Backend sẽ tự tính lại nên không cần gửi
             giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, 
             soPXK: row[9]||'', ngayXuat: dateStr, 
             thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' 

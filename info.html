@@ -22,13 +22,13 @@
   <h2 id="ten">Đang tải...</h2>
   
   <div class="info-row">
-    <div class="label">Đơn vị sử dụng</div>
+    <div class="label">BỘ PHẬN SỬ DỤNG</div>
     <div class="value" id="donvi">...</div>
   </div>
   
   <div class="info-row" style="border-left-color: #dc2626;">
     <div class="label">Liên hệ hỗ trợ</div>
-    <div class="value phone" id="sdt">Mr Huy: 0903xxxxxx</div>
+    <div class="value phone" id="sdt">...</div>
   </div>
   
   <!-- Nếu là người có link Github, họ có thể bấm vào đây để vào App -->
@@ -36,12 +36,12 @@
 </div>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; // <-- LINK CỦA MÀY
+const WEB_APP_URL = 'https://script.google.com/macros/s/...../exec'; // <-- LINK CỦA MÀY
 
 window.onload = async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const fullId = urlParams.get('id'); 
-  const donvi = urlParams.get('donvi'); // Nhận thêm donvi nếu có
+  const donvi = urlParams.get('donvi'); 
 
   if (!fullId) {
     document.getElementById('ten').innerText = "Mã QR không hợp lệ!";
@@ -56,7 +56,6 @@ window.onload = async () => {
   }
 
   try {
-    // ĐÃ THÊM HEADERS CHUẨN ĐỂ TRÁNH LỖI FETCH
     const response = await fetch(WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -73,10 +72,12 @@ window.onload = async () => {
     
     document.getElementById('ten').innerText = result.data.ten;
     document.getElementById('donvi').innerText = result.data.donvi;
+    document.getElementById('sdt').innerText = result.data.sdt;
     
   } catch(e) {
     document.getElementById('ten').innerText = "Không tìm thấy thông tin!";
     document.getElementById('donvi').innerText = "---";
+    document.getElementById('sdt').innerText = "---";
   }
 };
 </script>

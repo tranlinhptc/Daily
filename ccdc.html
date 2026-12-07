@@ -89,21 +89,22 @@
   <div id="registerForm" style="display:none;">
     <h3 style="color:#16a34a; text-align:center;">Đăng ký Đơn vị</h3>
     
-    <label>Chọn Mã Mời (Còn trống)</label>
-    <select id="regInvite" style="margin-bottom: 10px;"></select>
+    <label>Nhập Mã Mời</label>
+    <!--select id="regInvite" style="margin-bottom: 10px;"></select-->
+   <input id="regInvite" placeholder="Admin cung cấp">
 
-    <label>Mã đơn vị (Viết liền, VD: D1)</label>
+    <label>User (Viết liền, VD: TN_LD)</label>
     <input id="regOrgId" placeholder="Mã đơn vị...">
     <label>Tên đơn vị</label>
     <input id="regOrgName" placeholder="VD: Đội 1...">
-    <label>ID Google Sheet</label>
-    <input id="regSheetId" placeholder="Lấy trên URL...">
-    <label>ID Thư mục Drive</label>
-    <input id="regFolderId" placeholder="Lấy trên URL...">
-    <label>Mật khẩu Admin</label>
+    <label>ID Sheet</label>
+    <input id="regSheetId" placeholder="Lấy trên URL của bạn">
+    <label>ID Thư mục</label>
+    <input id="regFolderId" placeholder="Lấy trên URL của bạn">
+    <label>Mật khẩu</label>
     <input id="regAdminPass" type="password" placeholder="Mật khẩu...">
-    <label>SĐT liên hệ</label>
-    <input id="regPhone" placeholder="VD: 0903...">
+    <label>Sđt liên hệ</label>
+    <input id="regPhone" placeholder="">
     
     <button class="btn green" onclick="doRegister()">✅ Đăng ký</button>
     <button class="btn sec" onclick="showLogin()" style="margin-top:10px;">Quay lại Đăng nhập</button>
@@ -198,7 +199,7 @@
 
 <script>
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEt5q9IZPs3uzp-ZoTLh1xfGLkngQYFKqeIYXFOnT0plZuPEihDXV4Njpu9Y1_HbtR/exec'; 
-const SUPER_PASS = 'Super@123'; // Chỉ kiểm tra để ẩn UI
+// const SUPER_PASS = 'Super@123'; // Chỉ kiểm tra để ẩn UI
 
 let ORG_ID = '';
 let LOAI = 'CCDC'; 

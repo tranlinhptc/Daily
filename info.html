@@ -68,7 +68,6 @@
   .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
   .list-detail.active { display: block; }
   
-  /* Form Đăng nhập */
   #loginScreen { max-width: 400px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 </style>
 </head>
@@ -116,7 +115,7 @@
   <header>
     <div class="header-top">
       <span id="appTitle">📦 Quản lý</span>
-      <button id="btnLogin" onclick="toggleLogin()">Đăng xuất</button>
+      <button id="btnLogin" onclick="backToLogin()">Đăng nhập</button>
     </div>
     <select id="orgSelect" onchange="changeOrg()"></select>
     
@@ -200,7 +199,7 @@
 <script>
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyaH4Mlig4n9LOjJrJF5dpX2Bk883Zsm5jzL8n_tABkQk3rOvS-hr4eMp9ysg8CnDXp/exec'; 
  
-// KHÔNG CÓ PASS SUPER Ở ĐÂY, BẢO MẬT TUYỆT ĐỐI
+// KHÔNG CÓ PASS SUPER Ở ĐÂY
 
 let ORG_ID = '';
 let LOAI = 'CCDC'; 
@@ -244,7 +243,6 @@ async function showRegister() {
   document.getElementById('loginForm').style.display = 'none';
   document.getElementById('registerForm').style.display = 'block';
   
-  // Load danh sách mã mời chưa dùng vào thẻ select
   const sel = document.getElementById('regInvite');
   sel.innerHTML = '<option value="">Đang tải...</option>';
   try {
@@ -270,8 +268,6 @@ async function doLogin() {
   btn.textContent = 'Đang kiểm tra...'; btn.disabled = true;
 
   try {
-    // Nếu pass nhập vào đúng là Super@123, Backend sẽ trả về role 'super'
-    // Nhưng dưới Frontend không hề biết pass này là gì
     ADMIN_PASS = pass;
     ORG_ID = id;
     
@@ -323,7 +319,7 @@ async function doRegister() {
     document.getElementById('loginOrgId').value = form.orgId;
     document.getElementById('loginPass').value = form.adminPass;
   } catch(err) {
-    // Mẹo: Nếu nó đã ghi vào Sheet thành công, thì dù báo lỗi fetch, mình vẫn cứ cho đăng nhập
+    // Nếu dính lỗi fetch mà thực tế đã ghi vào Sheet thành công
     if(err.message.includes("Lỗi kết nối") || err.message.includes("Failed to fetch")) {
       alert("Đăng ký có thể đã thành công (đã ghi vào Sheet). Vui lòng thử Đăng nhập!");
       showLogin();
@@ -363,10 +359,12 @@ async function startApp() {
   document.querySelector('nav button[data-t="scan"]').click();
 }
 
-function toggleLogin() {
+function backToLogin() {
   localStorage.removeItem('admin_pass');
   localStorage.removeItem('org_id');
-  window.location.reload();
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'block';
+  showLogin();
 }
 
 async function loadOrgTitle() {
@@ -386,8 +384,6 @@ async function loadOrgList() {
     ORG_ID = sel.value;
   } catch(e) { alert('Lỗi tải danh sách: ' + e.message); }
 }
-
-// Các hàm còn lại giữ nguyên như cũ...
 
 function changeType(type) {
   LOAI = type;
@@ -797,13 +793,76 @@ function toggleSelect(id, checked) {
 }
 
 function exportToExcel() {
-  // Giữ nguyên
+  if (!items || items.length === 0) return alert('Không có dữ liệu để tải!');
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const filt = items.filter(i => {
+    const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
+    const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
+    return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
+  });
+  if (!filt.length) return alert('Không có dữ liệu phù hợp để tải!');
+  let exportData = [];
+  if (LOAI === 'CCDC') {
+    exportData.push(['ID', 'STT', 'Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng', 'Hình ảnh & File']);
+    filt.forEach(i => {
+      exportData.push([i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], i['Số PXK'], i['Ngày xuất kho'], i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']]);
+    });
+  } else {
+    exportData.push(['ID', 'STT', 'Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản', 'Hình ảnh & File']);
+    filt.forEach(i => {
+      exportData.push([i['ID'], i['STT'], i['Tên TSCĐ và ký hiệu'], i['Số thẻ TSCĐ'], i['Mã số TSCĐ'], i['Nguồn vốn'], i['Năm sản xuất'], i['Năm đưa vào sử dụng'], i['Nước sản xuất'], i['Nguyên giá'], i['Số lượng'], i['Hiện trạng tài sản'], i['Hình ảnh & File']]);
+    });
+  }
+  const ws = XLSX.utils.aoa_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "DanhSach");
+  XLSX.writeFile(wb, `DanhSach_${LOAI}_${new Date().getTime()}.xlsx`);
 }
+
 function downloadTemplate() {
-  // Giữ nguyên
+  let headers, row;
+  if (LOAI === 'CCDC') {
+    headers = ['Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng'];
+    row = ['Máy khoan Bosch', 'MAY-001', 'Tổ 1', 'Cái', 2, 1500000, 3000000, 500000, 2500000, 'PXK-01', '2026-12-03', 12, 'Đang dùng'];
+  } else {
+    headers = ['Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản'];
+    row = ['Máy tính xách tay HP', 'TSCD-01', 'MA-HP01', 'Ngân sách', 2023, 2024, 'Trung Quốc', 15000000, 1, 'Đang dùng'];
+  }
+  const ws = XLSX.utils.aoa_to_sheet([headers, row]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Mẫu");
+  XLSX.writeFile(wb, `Mau_Import_${LOAI}.xlsx`);
 }
+
 function importExcel(input) {
-  // Giữ nguyên
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, {type: 'array'});
+      const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
+      if (json.length < 2) throw new Error("File không có dữ liệu!");
+      const rowsToInsert = [];
+      for(let i = 1; i < json.length; i++) {
+        const row = json[i];
+        if(!row[0]) continue;
+        if (LOAI === 'CCDC') {
+          let dateStr = '';
+          if (row[10]) dateStr = (row[10] instanceof Date) ? row[10].toISOString().split('T')[0] : String(row[10]);
+          rowsToInsert.push({ ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', soLuong: row[4]||0, donGia: row[5]||0, giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, soPXK: row[9]||'', ngayXuat: dateStr, thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' });
+        } else {
+          rowsToInsert.push({ ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' });
+        }
+      }
+      showMsg('Đang import...');
+      const res = await callApi('addBulkItems', [rowsToInsert]);
+      showMsg('✅ Đã import ' + res.count + ' mục!');
+      input.value = '';
+    } catch(err) { showMsg('❌ Lỗi: ' + err.message, false); }
+  };
+  reader.readAsArrayBuffer(file);
 }
 
 window.onload = () => {
@@ -814,19 +873,19 @@ window.onload = () => {
     ORG_ID = savedOrg;
     ADMIN_PASS = savedPass;
     
-    // Kiểm tra xem pass này là Sếp hay Admin
     callApi('checkAuth').then(res => {
       if (res.role === 'super') { isSuperAdmin = true; }
       else if (res.role === 'admin') { isAdmin = true; }
       startApp();
     }).catch(e => {
-      // Nếu pass cũ bị sai, xóa đi và bắt đăng nhập lại
       localStorage.removeItem('admin_pass');
       localStorage.removeItem('org_id');
       document.getElementById('loginScreen').style.display = 'block';
+      showLogin();
     });
   } else {
     document.getElementById('loginScreen').style.display = 'block';
+    showLogin();
   }
 };
 </script>

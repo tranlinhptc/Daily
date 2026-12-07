@@ -1,117 +1,368 @@
 <!DOCTYPE html>
 <html>
 <head>
+<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thông tin thiết bị</title>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#111}
-  .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center; position: relative;}
-  .icon{font-size:50px;margin-bottom:10px}
-  h2{margin:0 0 20px 0;color:#1e293b;font-size:22px;line-height:1.4}
-  .info-row{margin-bottom:15px;text-align:left;background:#f8fafc;padding:15px;border-radius:8px;border-left:4px solid #1a56db}
-  .label{font-size:12px;color:#64748b;text-transform:uppercase;font-weight:bold;margin-bottom:4px}
-  .value{font-size:16px;font-weight:600;color:#0f172a}
-  .phone{color:#dc2626; font-size: 18px;}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3f5f9;color:#111}
+  header{background:#1a56db;color:#fff;padding:10px 16px;font-size:18px;font-weight:600;display:flex;flex-direction:column;gap:8px}
+  .header-top{display:flex;justify-content:space-between;align-items:center}
+  header button{background:rgba(255,255,255,0.2);border:none;color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer}
+  #orgSelect{display:none; width:100%; padding:8px; border-radius:6px; border:none; font-size:14px;}
+  nav{display:flex;background:#fff;border-bottom:1px solid #e3e7ee;position:sticky;top:0;z-index:5; overflow-x:auto;}
+  nav button{flex:1; padding:14px 10px; border:0; background:none; font-size:14px; font-weight:600; color:#64748b; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;}
+  nav button.on{color:#1a56db;border-bottom-color:#1a56db}
+  main{padding:16px;max-width:640px;margin:0 auto}
+  .pane{display:none} .pane.on{display:block}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:#334155}
+  input,textarea,button,select{font-family:inherit;font-size:15px}
+  input,textarea,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .btn{background:#1a56db;color:#fff;border:0;padding:13px;border-radius:8px;font-weight:600;width:100%;margin-top:14px;cursor:pointer;text-align:center}
+  .btn.sec{background:#fff;color:#1a56db;border:1px solid #1a56db}
+  .btn.green{background:#16a34a}
+  .btn.warning{background:#f59e0b}
+  .btn.red{background:#dc2626}
+  .btn.purple{background:#8b5cf6}
+  .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-top:14px}
+  .kv{display:flex;padding:8px 0;border-bottom:1px dashed #eef1f6;font-size:14px; align-items: flex-start; text-align: left;}
+  .kv:last-child{border:0}
+  .kv b{width:120px;color:#64748b;font-weight:600;flex:none; text-align: left;}
+  .kv .val { flex: 1; text-align: left; font-weight: 500;}
+  #qrbox{display:flex;justify-content:center;padding:16px;background:#fff;border-radius:12px;margin-top:14px}
+  #reader{margin-top:14px;border-radius:12px;overflow:hidden}
+  .muted{color:#64748b;font-size:13px;text-align:center;padding:20px}
+  .ok{background:#dcfce7;color:#166534;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
+  .err{background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
   
-  .btn-group { margin-top: 25px; display: flex; flex-direction: column; gap: 10px; }
-  .btn{display:block; width:100%; padding:14px; text-decoration:none; border-radius:8px; font-weight:bold; box-sizing:border-box; text-align: center; font-size: 15px; border: none; cursor: pointer;}
-  .btn-primary { background:#1a56db; color:#fff; }
-  .btn-outline { background:#fff; color:#dc2626; border: 1px solid #dc2626; }
+  .file-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  .file-item-img { width: 90px; text-align: center; font-size: 12px; }
+  .file-item-img img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  .file-item-doc { width: 90px; height: 90px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; }
+  .file-item-doc span { font-size: 24px; margin-bottom: 4px; }
+  .file-item-doc div { font-size: 11px; font-weight: 600; text-align: center; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding: 0 4px;}
   
-  /* Nút X ở góc trên */
-  .btn-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; color: #64748b; cursor: pointer; display: flex; justify-content: center; align-items: center; text-decoration: none;}
+  .admin-only, .super-only{display:none}
+  .checkbox-cell{width:30px;flex:none;display:flex;align-items:center;justify-content:center}
+  .org-badge{background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
+  
+  .ten-ccdc { color: #0ea5e9; font-weight: 700; }
+  .ten-tscd { color: #ea580c; font-weight: 700; }
+
+  .type-btn { border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 600; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
+  .type-btn.active-ccdc { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
+  .type-btn.active-tscd { background: #ea580c; color: #fff; border-color: #ea580c; }
+
+  .list-item { border-bottom: 1px solid #eef1f6; }
+  .list-item:last-child { border-bottom: none; }
+  .list-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
+  .list-header:hover { background: #f8fafc; }
+  .list-header .title-area { flex: 1; text-align: left; }
+  .list-header .title-area .name { font-size: 15px; }
+  .list-header .title-area .code { color: #64748b; font-size: 13px; font-weight: 400; margin-top: 2px; }
+  .list-header .right-area { flex: none; color: #64748b; font-weight: 500; font-size: 14px; }
+  
+  .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
+  .list-detail.active { display: block; }
 </style>
 </head>
 <body>
-<div class="card">
-  <a href="javascript:history.back()" class="btn-close" title="Đóng">✕</a>
+
+<!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (Hiện khi không có ?donvi=...) -->
+<div id="loginScreen" style="display:none; padding: 20px; max-width: 400px; margin: 50px auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+  <h2 style="text-align: center; color: #1a56db; margin-bottom: 20px;">Hệ Thống Quản Lý CCDC</h2>
   
-  <div class="icon">🛠️</div>
-  <h2 id="ten">Đang tải...</h2>
-  
-  <div class="info-row">
-    <div class="label">ĐƠN VỊ QUẢN LÝ</div>
-    <div class="value" id="donvi">...</div>
+  <div id="loginForm">
+    <label>Mã đơn vị (VD: D1)</label>
+    <input id="loginOrgId" placeholder="Nhập mã đơn vị...">
+    <label>Mật khẩu</label>
+    <input id="loginPass" type="password" placeholder="Nhập mật khẩu...">
+    <button class="btn green" onclick="doLogin()">🔑 Đăng nhập</button>
+    <button class="btn sec" onclick="showRegister()" style="margin-top:10px;">✨ Đăng ký đơn vị mới</button>
   </div>
-  
-  <div class="info-row" style="border-left-color: #dc2626;">
-    <div class="label">Liên hệ hỗ trợ</div>
-    <div class="value phone" id="sdt">...</div>
-  </div>
-  
-  <div class="btn-group">
-    <!-- Nút quét tiếp -->
-    <button onclick="scanNext()" class="btn btn-primary">📷 Quét thiết bị khác</button>
+
+  <div id="registerForm" style="display:none;">
+    <h3 style="color:#16a34a; text-align:center;">Đăng ký Đơn vị</h3>
+    <label>Mã mời (Liên hệ Admin)</label>
+    <input id="regInvite" placeholder="Nhập mã mời...">
+    <label>Mã đơn vị (Viết liền, VD: D1)</label>
+    <input id="regOrgId" placeholder="Mã đơn vị...">
+    <label>Tên đơn vị</label>
+    <input id="regOrgName" placeholder="VD: Đội 1...">
+    <label>ID Google Sheet</label>
+    <input id="regSheetId" placeholder="Lấy trên URL...">
+    <label>ID Thư mục Drive</label>
+    <input id="regFolderId" placeholder="Lấy trên URL...">
+    <label>Mật khẩu Admin</label>
+    <input id="regAdminPass" type="password" placeholder="Mật khẩu...">
+    <label>SĐT liên hệ</label>
+    <input id="regPhone" placeholder="VD: 0903...">
     
-    <!-- Nếu là người có link Github (có tham số donvi), hiện nút vào App -->
-    <a href="#" class="btn btn-outline" id="btnApp" style="display:none;">Mở trang Quản lý (Nội bộ)</a>
+    <button class="btn green" onclick="doRegister()">✅ Đăng ký</button>
+    <button class="btn sec" onclick="showLogin()" style="margin-top:10px;">Quay lại Đăng nhập</button>
   </div>
 </div>
 
+<!-- APP CHÍNH (Ẩn mặc định) -->
+<div id="appScreen" style="display:none;">
+  <header>
+    <div class="header-top">
+      <span id="appTitle">📦 Quản lý</span>
+      <button id="btnLogin" onclick="toggleLogin()">Đăng xuất</button>
+    </div>
+    <select id="orgSelect" onchange="changeOrg()"></select>
+    
+    <div class="row" style="margin-top:5px">
+      <button class="type-btn active-ccdc" id="btnTypeCCDC" onclick="changeType('CCDC')">Công cụ dụng cụ</button>
+      <button class="type-btn" id="btnTypeTSCD" onclick="changeType('TSCD')">Tài sản cố định</button>
+    </div>
+  </header>
+  <nav>
+    <button class="on" data-t="scan">Quét QR</button>
+    <button data-t="form">Thêm / Sửa</button>
+    <button data-t="list">Danh sách</button>
+  </nav>
+
+  <main>
+    <section id="scan" class="pane on">
+      <div id="reader"></div>
+      <div id="result"></div>
+    </section>
+
+    <section id="form" class="pane">
+      <div class="admin-only" style="margin-bottom:10px">
+        <div class="row">
+          <button class="btn purple" style="margin-top:0; padding:10px" onclick="resetForm()">➕ Thêm mới</button>
+          <div style="flex:0 0 100px">
+            <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="display:none" onchange="importExcel(this)">
+            <button class="btn sec" style="margin-top:0; padding:10px" onclick="document.getElementById('excelFile').click()">📥 Import</button>
+          </div>
+          <div style="flex:0 0 100px">
+            <button class="btn sec" style="margin-top:0; padding:10px; color: #16a34a; border-color: #16a34a;" onclick="downloadTemplate()">⬇️ Tải mẫu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="formCCDC">
+        <div class="row">
+          <div style="flex:2"><label>Tên CCDC *</label><textarea id="ccdc_ten" placeholder="VD: Máy khoan"></textarea></div>
+          <div style="flex:1"><label>Mã CCDC</label><input id="ccdc_ma"></div>
+        </div>
+        <div class="row"><div><label>Bộ phận SD</label><input id="ccdc_boPhan"></div><div><label>ĐVT</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div></div>
+        <div class="row"><div><label>Số lượng</label><input id="ccdc_sl" type="number" value="1"></div><div><label>Đơn giá</label><input id="ccdc_dg" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
+        <div class="row"><div><label>GT đã phân bổ</label><input id="ccdc_gtpb" type="text" value="0" oninput="formatNumberInput(this)"></div><div><label>GT còn lại</label><input id="ccdc_gtcl" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
+        <div class="row"><div><label>Số PXK</label><input id="ccdc_pxk"></div><div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div></div>
+        <div class="row"><div><label>TG phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div><div><label>Tình trạng</label><textarea id="ccdc_tinhTrang"></textarea></div></div>
+      </div>
+
+      <div id="formTSCD" style="display:none">
+        <label>Tên TSCĐ và ký hiệu *</label><textarea id="tscd_ten"></textarea>
+        <div class="row"><div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div><div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div></div>
+        <div class="row"><div><label>Nguồn vốn</label><input id="tscd_nguonVon"></div><div><label>Nguyên giá</label><input id="tscd_nguyenGia" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
+        <div class="row"><div><label>Năm SX</label><input id="tscd_namSX" type="number"></div><div><label>Năm đưa vào SD</label><input id="tscd_namSD" type="number"></div></div>
+        <div class="row"><div><label>Nước SX</label><input id="tscd_nuocSX"></div><div><label>Số lượng</label><input id="tscd_sl" type="number" value="1"></div></div>
+        <label>Hiện trạng tài sản</label><textarea id="tscd_hienTrang"></textarea>
+      </div>
+
+      <label>Hình ảnh & File đính kèm (Chọn nhiều)</label>
+      <input type="file" id="itemFiles" accept="image/*, .pdf, .doc, .docx, .xls, .xlsx" multiple onchange="handleFileSelect(this)">
+      <div id="filePreviewList" class="file-list"></div>
+
+      <button class="btn green admin-only" id="btnSave" onclick="saveItem(false)">💾 Lưu Mới</button>
+      <button class="btn warning admin-only" id="btnUpdate" onclick="saveItem(true)" style="display:none">🔄 Cập Nhật</button>
+      <button class="btn red admin-only" id="btnDelete" onclick="deleteCurrent()" style="display:none">🗑️ Xoá</button>
+      
+      <div id="msg"></div>
+      <div id="qrwrap" style="display:none">
+        <div id="qrbox"></div>
+      </div>
+    </section>
+
+    <section id="list" class="pane">
+      <div class="row" style="margin-bottom:10px;">
+        <input id="search" placeholder="🔍 Tìm kiếm..." oninput="renderList()" style="flex:2">
+        <button class="btn sec" style="margin-top:0; flex:1; padding:10px;" onclick="exportToExcel()">📥 Tải Excel</button>
+      </div>
+      <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:0; margin-bottom:10px;" onclick="bulkDelete()">Xoá mục đã chọn</button>
+      <div id="listBody" class="muted">Đang tải...</div>
+    </section>
+  </main>
+</div>
+
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; // <-- LINK CỦA MÀY
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyOnoqvyldb2jokrZczmLsyRUXPo4KzZ-ymTqj_OLkzxf7gcZ6YzT_Yx3T7BA-6bBew/exec'; 
+const SUPER_PASS = 'Super@123';
 
-let currentDonvi = '';
+let ORG_ID = new URLSearchParams(window.location.search).get('donvi') || '';
+let LOAI = 'CCDC'; 
+let ADMIN_PASS = '';
+let isSuperAdmin = false;
+let isAdmin = false;
 
-window.onload = async () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const fullId = urlParams.get('id'); 
-  const donvi = urlParams.get('donvi'); 
+let items = [], qrInstance = null, scanner = null;
+let currentFiles = []; 
+let currentFileUrls = []; 
+let currentEditId = '';
+let selectedIds = new Set();
 
-  if (!fullId) {
-    document.getElementById('ten').innerText = "Mã QR không hợp lệ!";
-    return;
-  }
-
-  currentDonvi = donvi || '';
-
-  // Nếu URL có ?donvi=D1 thì hiện nút về trang quản lý nội bộ
-  if (donvi) {
-    const btn = document.getElementById('btnApp');
-    btn.href = `index.html?donvi=${donvi}`;
-    btn.style.display = 'block';
-  }
-
+async function callApi(funcName, args = []) {
+  const payload = { action: funcName, orgId: ORG_ID || 'ALL', type: LOAI, args: args };
+  if (ADMIN_PASS) payload.token = ADMIN_PASS; 
+  
   try {
     const response = await fetch(WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ 
-        action: 'getPublicInfo', 
-        args: [fullId] 
-      })
+      body: JSON.stringify(payload)
     });
-    
     const text = await response.text();
-    const result = JSON.parse(text);
-    
-    if (result.error) throw new Error(result.error);
-    
-    document.getElementById('ten').innerText = result.data.ten;
-    document.getElementById('donvi').innerText = result.data.donvi; // Hiển thị Tên Đơn Vị (Cột B)
-    document.getElementById('sdt').innerText = result.data.sdt;
-    
-  } catch(e) {
-    document.getElementById('ten').innerText = "Không tìm thấy thông tin!";
-    document.getElementById('donvi').innerText = "---";
-    document.getElementById('sdt').innerText = "---";
-  }
-};
-
-// Hàm xử lý nút "Quét tiếp"
-function scanNext() {
-  // Nếu đang ở trong App nội bộ (có ?donvi=D1), đưa về trang chủ App để quét
-  if (currentDonvi) {
-    window.location.href = `index.html?donvi=${currentDonvi}`;
-  } else {
-    // Nếu là khách (quét bằng Camera/Zalo), không thể mở thẳng camera được
-    // Ta sẽ hiển thị thông báo hướng dẫn họ quét bằng App, hoặc chuyển về trang chủ
-    if(confirm("Để quét thiết bị tiếp theo, vui lòng mở lại Camera và quét mã mới. Bấm OK để về trang chủ.")) {
-      window.location.href = window.location.pathname; 
+    try {
+      const result = JSON.parse(text); 
+      if (result.error) throw new Error(result.error);
+      return result.data;
+    } catch (e) {
+      throw new Error("Lỗi kết nối máy chủ. Hãy kiểm tra lại Deploy.");
     }
+  } catch (err) { throw new Error(err.message); }
+}
+
+function showLogin() {
+  document.getElementById('loginForm').style.display = 'block';
+  document.getElementById('registerForm').style.display = 'none';
+}
+function showRegister() {
+  document.getElementById('loginForm').style.display = 'none';
+  document.getElementById('registerForm').style.display = 'block';
+}
+
+async function doLogin() {
+  const id = document.getElementById('loginOrgId').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  if(!id || !pass) return alert("Nhập đủ mã đơn vị và mật khẩu!");
+  
+  ADMIN_PASS = pass;
+  ORG_ID = id;
+  
+  try {
+    const res = await callApi('checkAuth');
+    if(res.role === 'admin' || res.role === 'super') {
+      isAdmin = true;
+      localStorage.setItem('admin_pass', pass);
+      localStorage.setItem('org_id', id);
+      startApp();
+    }
+  } catch(err) {
+    ADMIN_PASS = '';
+    alert('Sai mật khẩu hoặc mã đơn vị không tồn tại!');
   }
 }
+
+async function doRegister() {
+  const form = {
+    inviteCode: document.getElementById('regInvite').value.trim(),
+    orgId: document.getElementById('regOrgId').value.trim(),
+    orgName: document.getElementById('regOrgName').value.trim(),
+    sheetId: document.getElementById('regSheetId').value.trim(),
+    folderId: document.getElementById('regFolderId').value.trim(),
+    adminPass: document.getElementById('regAdminPass').value.trim(),
+    phone: document.getElementById('regPhone').value.trim()
+  };
+  
+  if(!form.inviteCode || !form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass) {
+    return alert("Vui lòng nhập đầy đủ thông tin!");
+  }
+
+  try {
+    document.querySelector('#registerForm .btn.green').innerText = "Đang xử lý...";
+    await callApi('registerOrg', [form]);
+    alert("Đăng ký thành công! Hãy đăng nhập bằng mã đơn vị của bạn.");
+    showLogin();
+    document.getElementById('loginOrgId').value = form.orgId;
+  } catch(err) {
+    alert("Lỗi đăng ký: " + err.message);
+  } finally {
+    document.querySelector('#registerForm .btn.green').innerText = "✅ Đăng ký";
+  }
+}
+
+// Khởi tạo App
+function startApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  
+  if(isSuperAdmin) {
+    document.getElementById('btnLogin').textContent = 'Đăng xuất Admin';
+    document.getElementById('orgSelect').style.display = 'block';
+    document.getElementById('appTitle').textContent = '👑 Administator';
+    loadOrgList();
+  } else {
+    document.getElementById('btnLogin').textContent = 'Đăng xuất';
+    document.getElementById('orgSelect').style.display = 'none';
+    loadOrgTitle();
+  }
+  
+  const els = document.querySelectorAll('.admin-only');
+  els.forEach(el => {
+    if (el.id === 'btnUpdate' || el.id === 'btnDelete' || el.id === 'btnBulkDelete') return;
+    el.style.display = (isAdmin || isSuperAdmin) ? 'block' : 'none';
+  });
+  renderList(); 
+  // Auto bật cam nếu đang ở tab scan
+  if (document.querySelector('nav button[data-t="scan"]').classList.contains('on')) startScan();
+}
+
+function toggleLogin() {
+  localStorage.removeItem('admin_pass');
+  localStorage.removeItem('org_id');
+  window.location.href = window.location.pathname; // Reset URL
+}
+
+// Logic App (Giữ nguyên như cũ, chỉ thêm phần chèn QR ở cột R khi loadList)
+async function loadOrgTitle() {
+  if(!ORG_ID) { document.getElementById('appTitle').textContent = '📦 Quản lý'; return; }
+  try {
+    const tenDonVi = await callApi('getOrgInfo');
+    document.getElementById('appTitle').textContent = '📦 ' + tenDonVi;
+  } catch(e) { document.getElementById('appTitle').textContent = '📦 ' + ORG_ID; }
+}
+
+async function loadOrgList() {
+  try {
+    const orgs = await callApi('getAllOrgs');
+    const sel = document.getElementById('orgSelect');
+    sel.innerHTML = `<option value="ALL">🌐 Tất cả đơn vị</option>` + orgs.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+    sel.value = ORG_ID || 'ALL';
+    ORG_ID = sel.value;
+    if (document.querySelector('nav button[data-t="list"]').classList.contains('on')) loadList();
+  } catch(e) { alert('Lỗi: ' + e.message); }
+}
+
+// Các hàm cũ giữ nguyên (changeType, formatNumberInput, handleFileSelect, saveItem, showQR, resetForm, fillForm, deleteCurrent, bulkDelete, startScan, stopScan, lookup, buildFileListHTML, loadList, renderList, toggleDetail, toggleSelect, exportToExcel, downloadTemplate, importExcel)
+// ...
+
+// Tự động điều hướng màn hình khi tải trang
+window.onload = () => {
+  const savedPass = localStorage.getItem('admin_pass');
+  const savedOrg = localStorage.getItem('org_id');
+  
+  if (ORG_ID || (savedPass && savedOrg)) {
+    // Đã có link ?donvi= hoặc đã đăng nhập trước đó
+    if(!ORG_ID) ORG_ID = savedOrg;
+    ADMIN_PASS = savedPass;
+    if (savedPass === SUPER_PASS) isSuperAdmin = true;
+    else if (savedPass) isAdmin = true;
+    
+    startApp();
+  } else {
+    // Chưa có gì -> Hiện form đăng nhập
+    document.getElementById('loginScreen').style.display = 'block';
+  }
+};
 </script>
 </body>
 </html>

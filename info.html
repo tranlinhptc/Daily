@@ -6,32 +6,22 @@
 <title>Thông tin thiết bị</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#111}
-  .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center; position: relative;}
+  .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center}
   .icon{font-size:50px;margin-bottom:10px}
   h2{margin:0 0 20px 0;color:#1e293b;font-size:22px;line-height:1.4}
   .info-row{margin-bottom:15px;text-align:left;background:#f8fafc;padding:15px;border-radius:8px;border-left:4px solid #1a56db}
   .label{font-size:12px;color:#64748b;text-transform:uppercase;font-weight:bold;margin-bottom:4px}
   .value{font-size:16px;font-weight:600;color:#0f172a}
   .phone{color:#dc2626; font-size: 18px;}
-  
-  .btn-group { margin-top: 25px; display: flex; flex-direction: column; gap: 10px; }
-  .btn{display:block; width:100%; padding:14px; text-decoration:none; border-radius:8px; font-weight:bold; box-sizing:border-box; text-align: center; font-size: 15px; border: none; cursor: pointer;}
-  .btn-primary { background:#1a56db; color:#fff; }
-  .btn-outline { background:#fff; color:#dc2626; border: 1px solid #dc2626; }
-  
-  /* Nút X ở góc trên */
-  .btn-close { position: absolute; top: 15px; right: 15px; background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; color: #64748b; cursor: pointer; display: flex; justify-content: center; align-items: center; text-decoration: none;}
 </style>
 </head>
 <body>
 <div class="card">
-  <a href="javascript:history.back()" class="btn-close" title="Đóng">✕</a>
-  
   <div class="icon">🛠️</div>
   <h2 id="ten">Đang tải...</h2>
   
   <div class="info-row">
-    <div class="label">ĐƠN VỊ QUẢN LÝ</div>
+    <div class="label">BỘ PHẬN SỬ DỤNG</div>
     <div class="value" id="donvi">...</div>
   </div>
   
@@ -39,38 +29,19 @@
     <div class="label">Liên hệ hỗ trợ</div>
     <div class="value phone" id="sdt">...</div>
   </div>
-  
-  <div class="btn-group">
-    <!-- Nút quét tiếp -->
-    <button onclick="scanNext()" class="btn btn-primary">📷 Quét thiết bị khác</button>
-    
-    <!-- Nếu là người có link Github (có tham số donvi), hiện nút vào App -->
-    <a href="#" class="btn btn-outline" id="btnApp" style="display:none;">Mở trang Quản lý (Nội bộ)</a>
-  </div>
 </div>
 
 <script>
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEt5q9IZPs3uzp-ZoTLh1xfGLkngQYFKqeIYXFOnT0plZuPEihDXV4Njpu9Y1_HbtR/exec'; // <-- LINK CỦA MÀY
-
-let currentDonvi = '';
+// Link Web App .exec của mày
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEt5q9IZPs3uzp-ZoTLh1xfGLkngQYFKqeIYXFOnT0plZuPEihDXV4Njpu9Y1_HbtR/exec'; 
 
 window.onload = async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const fullId = urlParams.get('id'); 
-  const donvi = urlParams.get('donvi'); 
 
   if (!fullId) {
     document.getElementById('ten').innerText = "Mã QR không hợp lệ!";
     return;
-  }
-
-  currentDonvi = donvi || '';
-
-  // Nếu URL có ?donvi=D1 thì hiện nút về trang quản lý nội bộ
-  if (donvi) {
-    const btn = document.getElementById('btnApp');
-    btn.href = `index.html?donvi=${donvi}`;
-    btn.style.display = 'block';
   }
 
   try {
@@ -89,7 +60,7 @@ window.onload = async () => {
     if (result.error) throw new Error(result.error);
     
     document.getElementById('ten').innerText = result.data.ten;
-    document.getElementById('donvi').innerText = result.data.donvi; // Hiển thị Tên Đơn Vị (Cột B)
+    document.getElementById('donvi').innerText = result.data.donvi;
     document.getElementById('sdt').innerText = result.data.sdt;
     
   } catch(e) {
@@ -98,20 +69,6 @@ window.onload = async () => {
     document.getElementById('sdt').innerText = "---";
   }
 };
-
-// Hàm xử lý nút "Quét tiếp"
-function scanNext() {
-  // Nếu đang ở trong App nội bộ (có ?donvi=D1), đưa về trang chủ App để quét
-  if (currentDonvi) {
-    window.location.href = `index.html?donvi=${currentDonvi}`;
-  } else {
-    // Nếu là khách (quét bằng Camera/Zalo), không thể mở thẳng camera được
-    // Ta sẽ hiển thị thông báo hướng dẫn họ quét bằng App, hoặc chuyển về trang chủ
-    if(confirm("Để quét thiết bị tiếp theo, vui lòng mở lại Camera và quét mã mới. Bấm OK để về trang chủ.")) {
-      window.location.href = window.location.pathname; 
-    }
-  }
-}
 </script>
 </body>
 </html>

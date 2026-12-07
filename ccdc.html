@@ -284,17 +284,19 @@ async function registerOrg() {
   if(!form.adminPass) return alert('Vui lòng nhập Mật khẩu Admin!');
   if(!form.inviteCode) return alert('Vui lòng nhập Mã Mời!');
 
-  const btn = event.target;
-  btn.textContent = 'Đang xử lý...'; btn.disabled = true;
+  const btn = document.querySelector('#register button');
+  const oldText = btn.textContent;
+  btn.textContent = 'Đang xử lý...'; 
+  btn.disabled = true;
   const msg = document.getElementById('regMsg');
-  
+  msg.className = ''; msg.textContent = '';
+
   try {
     const res = await callApi('registerOrg', [form]);
     msg.className = 'ok';
     msg.innerHTML = `✅ Đăng ký thành công!<br>Đang chuyển sang trang Đăng nhập...`;
     
     setTimeout(() => {
-      // Chuyển sang tab đăng nhập và điền sẵn mã đơn vị
       document.querySelector('nav button[data-t="login"]').click();
       document.getElementById('login_org').value = form.orgId;
       document.getElementById('login_pass').value = form.adminPass;
@@ -303,7 +305,8 @@ async function registerOrg() {
   } catch(e) {
     msg.className = 'err';
     msg.textContent = '❌ ' + e.message;
-    btn.textContent = 'Hoàn tất Đăng ký'; btn.disabled = false;
+    btn.textContent = oldText; 
+    btn.disabled = false;
   }
 }
 

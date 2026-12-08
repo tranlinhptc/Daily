@@ -1,23 +1,23 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thông tin thiết bị</title>
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#e2e8f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#111; padding: 20px 0;}
-  .card{background:#fff;padding:30px 20px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,0.1);width:100%;max-width:400px;text-align:center}
-  .icon{font-size:50px;margin-bottom:10px}
-  h2{margin:0 0 20px 0;color:#1e293b;font-size:22px;line-height:1.4}
-  .info-row{margin-bottom:15px;text-align:left;background:#f8fafc;padding:15px;border-radius:8px;border-left:4px solid #1a56db}
-  .label{font-size:12px;color:#64748b;text-transform:uppercase;font-weight:bold;margin-bottom:4px}
-  .value{font-size:16px;font-weight:600;color:#0f172a}
-  .phone{color:#dc2626; font-size: 18px;}
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #e2e8f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #111; padding: 20px 12px; box-sizing: border-box; }
+  .card { background: #fff; padding: 28px 20px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+  .icon { font-size: 48px; margin-bottom: 10px; }
+  h2 { margin: 0 0 20px 0; color: #1e293b; font-size: 21px; line-height: 1.4; }
+  .info-row { margin-bottom: 14px; text-align: left; background: #f8fafc; padding: 14px; border-radius: 8px; border-left: 4px solid #1a56db; }
+  .label { font-size: 12px; color: #64748b; text-transform: uppercase; font-weight: bold; margin-bottom: 4px; }
+  .value { font-size: 16px; font-weight: 600; color: #0f172a; }
+  .phone { color: #dc2626; font-size: 17px; }
   
-  .file-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; justify-content: center;}
-  .file-item { width: 80px; text-align: center; font-size: 11px; }
-  .file-item img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-  .file-doc { width: 80px; height: 80px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; }
+  .file-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; justify-content: center; }
+  .file-item { width: 90px; text-align: center; font-size: 11px; }
+  .file-item img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  .file-doc { width: 90px; height: 90px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; }
   .file-doc span { font-size: 24px; margin-bottom: 4px; }
 </style>
 </head>
@@ -32,7 +32,7 @@
   </div>
   
   <div class="info-row" style="border-left-color: #dc2626;">
-    <div class="label">Sđt liên hệ</div>
+    <div class="label">SĐT / ĐỊA CHỈ LIÊN HỆ</div>
     <div class="value phone" id="sdt">...</div>
   </div>
 
@@ -40,10 +40,25 @@
     <div class="label" style="text-align:left; color:#1a56db; font-size:13px;">HÌNH ẢNH / TÀI LIỆU</div>
     <div class="file-list" id="fileList"></div>
   </div>
-
 </div>
+
 <script>
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEt5q9IZPs3uzp-ZoTLh1xfGLkngQYFKqeIYXFOnT0plZuPEihDXV4Njpu9Y1_HbtR/exec'; 
+
+function parseDriveFile(rawUrl) {
+  let url = String(rawUrl || '').trim();
+  if (!url) return null;
+  let driveIdMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  let docMatch = url.match(/#doc_([a-zA-Z0-9]+)/i);
+  if (docMatch) return { isImg: false, viewUrl: url, ext: docMatch[1].toUpperCase() };
+  if (url.includes('lh3.googleusercontent.com') || url.includes('drive.google.com')) {
+    let imgUrl = (url.includes('drive.google.com') && driveIdMatch) ? ('https://lh3.googleusercontent.com/d/' + driveIdMatch[1]) : url;
+    return { isImg: true, viewUrl: imgUrl, imgUrl: imgUrl };
+  }
+  if (url.match(/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i)) return { isImg: true, viewUrl: url, imgUrl: url };
+  let ext = (url.split('.').pop().split(/[?#]/)[0] || 'FILE').substring(0, 4).toUpperCase();
+  return { isImg: false, viewUrl: url, ext: ext };
+}
 
 window.onload = async () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -58,32 +73,28 @@ window.onload = async () => {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'getPublicInfo', args: [fullId] })
     });
-  
-    const text = await response.text();
-    const result = JSON.parse(text);
-  
+    const result = JSON.parse(await response.text());
     if (result.error) throw new Error(result.error);
   
     document.getElementById('ten').innerText = result.data.ten;
     document.getElementById('donvi').innerText = result.data.donvi;
-    document.getElementById('sdt').innerText = result.data.sdt;
+    document.getElementById('sdt').innerText = result.data.sdt || '---';
 
     if (result.data.files) {
       document.getElementById('fileContainer').style.display = 'block';
       let html = '';
-      result.data.files.split(',').filter(u=>u).forEach(url => {
-        // Thêm referrerpolicy để ảnh không bị Google chặn
-        const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-        if (isImg) html += `<div class="file-item"><a href="${url}" target="_blank"><img src="${url}" referrerpolicy="no-referrer"></a></div>`;
-        else {
-          const ext = url.split('.').pop().substring(0,3).toUpperCase();
-          html += `<div class="file-item"><a href="${url}" target="_blank" class="file-doc"><span>📄</span><div>${ext}</div></a></div>`;
+      result.data.files.split(',').map(u => u.trim()).filter(u => u).forEach(rawUrl => {
+        const info = parseDriveFile(rawUrl);
+        if (!info) return;
+        if (info.isImg) {
+          html += `<div class="file-item"><a href="${info.viewUrl}" target="_blank"><img src="${info.imgUrl}" referrerpolicy="no-referrer"></a></div>`;
+        } else {
+          html += `<div class="file-item"><a href="${info.viewUrl}" target="_blank" class="file-doc"><span>📄</span><div>${info.ext}</div></a></div>`;
         }
       });
       document.getElementById('fileList').innerHTML = html;
     }
-  
-  } catch(e) {
+  } catch (e) {
     document.getElementById('ten').innerText = "Không tìm thấy thông tin!";
     document.getElementById('donvi').innerText = "---";
     document.getElementById('sdt').innerText = "---";

@@ -44,6 +44,7 @@
   nav button.on { color: #1a56db; border-bottom-color: #1a56db; background: #f8fafc; }
 
   main { padding: 16px; max-width: 640px; margin: 0 auto; padding-bottom: 40px; }
+  main.has-bulk-bar { padding-bottom: 95px; }
   .pane { display: none; }
   .pane.on { display: block; }
 
@@ -51,13 +52,14 @@
   input, textarea, button, select { font-family: inherit; font-size: 15px; }
   input, textarea, select {
     width: 100%;
-    min-width: 0; /* Chống tràn ô input date trên iPhone */
+    min-width: 0;
     padding: 10px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     background: #fff;
     color: #0f172a;
   }
+  textarea { resize: vertical; line-height: 1.45; }
   input:focus, textarea:focus, select:focus { outline: none; border-color: #1a56db; box-shadow: 0 0 0 2px rgba(26,86,219,0.15); }
 
   /* LƯỚI 2 CỘT & 3 NÚT ĐỀU NHAU */
@@ -76,6 +78,28 @@
   .btn.warning { background: #f59e0b; }
   .btn.red { background: #dc2626; }
   .btn.purple { background: #8b5cf6; }
+
+  /* THANH XOÁ HÀNG LOẠT CỐ ĐỊNH SÁT DƯỚI */
+  #bulkActionBar {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 120;
+    background: #fff;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.14);
+    border-top: 1px solid #e2e8f0;
+  }
+  .bulk-bar-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .bulk-bar-inner .btn { margin-top: 0; padding: 12px 14px; font-size: 14px; }
 
   .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-top: 14px; }
   .kv { display: flex; padding: 8px 0; border-bottom: 1px dashed #eef1f6; font-size: 14px; align-items: flex-start; text-align: left; }
@@ -99,7 +123,8 @@
   .btn-del-file { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; border: 2px solid #fff; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
 
   .admin-only { display: none; }
-  .checkbox-cell { width: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .checkbox-cell { width: 32px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .checkbox-cell input[type="checkbox"] { width: 18px; height: 18px; accent-color: #dc2626; cursor: pointer; }
   .org-badge { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-top: 3px; }
 
   .type-btn { border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 600; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
@@ -127,7 +152,7 @@
 </head>
 <body>
 
-<!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (BẮT BUỘC ĐĂNG NHẬP MỚI XEM ĐƯỢC) -->
+<!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
 <div id="loginScreen" style="display:none;">
   <div class="auth-tabs">
     <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="showLogin()">🔑 Đăng nhập</button>
@@ -171,7 +196,7 @@
   </div>
 </div>
 
-<!-- APP CHÍNH (CHỈ HIỆN SAU KHI XÁC THỰC THÀNH CÔNG) -->
+<!-- APP CHÍNH -->
 <div id="appScreen" style="display:none;">
   <header>
     <div class="header-top">
@@ -192,14 +217,13 @@
     <button data-t="scan">Quét QR</button>
   </nav>
 
-  <main>
+  <main id="mainContainer">
     <!-- TAB 1: DANH SÁCH -->
     <section id="list" class="pane on">
       <div class="row" style="margin-bottom:10px;">
         <input id="search" placeholder="🔍 Tìm tên hoặc mã..." oninput="renderList()" style="flex:2">
         <button class="btn sec" style="margin-top:0; flex:1; padding:10px;" onclick="exportToExcel()">📥 Tải Excel</button>
       </div>
-      <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:0; margin-bottom:10px;" onclick="bulkDelete()">Xoá mục đã chọn</button>
       <div id="listBody" class="muted">Đang tải...</div>
     </section>
 
@@ -216,10 +240,10 @@
         </div>
       </div>
 
-      <!-- FORM CCDC: TÊN 1 HÀNG, MÃ 1 HÀNG, CÁC TRƯỜNG CÒN LẠI 2 CỘT -->
+      <!-- FORM CCDC -->
       <div id="formCCDC">
         <label>Tên công cụ dụng cụ *</label>
-        <textarea id="ccdc_ten" rows="2" placeholder="VD: Máy khoan cầm tay Bosch..."></textarea>
+        <textarea id="ccdc_ten" rows="3" placeholder="Nhập tên CCDC, thông số kỹ thuật, model, serial..."></textarea>
 
         <label>Mã công cụ dụng cụ</label>
         <input id="ccdc_ma" placeholder="VD: CCDC-001">
@@ -241,7 +265,7 @@
 
         <div class="grid-2">
           <div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div>
-          <div><label>T.gian phân bổ</label><input id="ccdc_tgpb" type="number" value="0"></div>
+          <div><label>Thời gian phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div>
         </div>
 
         <label>Tình trạng</label>
@@ -251,7 +275,7 @@
       <!-- FORM TSCĐ -->
       <div id="formTSCD" style="display:none">
         <label>Tên TSCĐ và ký hiệu *</label>
-        <textarea id="tscd_ten" rows="2"></textarea>
+        <textarea id="tscd_ten" rows="3" placeholder="Nhập tên tài sản cố định, ký hiệu, thông số..."></textarea>
         <div class="grid-2">
           <div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div>
           <div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div>
@@ -272,7 +296,7 @@
         <textarea id="tscd_hienTrang" rows="2"></textarea>
       </div>
 
-      <label>Hình ảnh & File đính kèm (Chọn nhiều)</label>
+      <label>Hình ảnh & File đính kèm (Ảnh tự động nén ≤ 200KB)</label>
       <input type="file" id="itemFiles" accept="image/*, .pdf, .doc, .docx, .xls, .xlsx" multiple onchange="handleFileSelect(this)">
       <div id="filePreviewList" class="file-list"></div>
 
@@ -292,6 +316,14 @@
       <div id="result"></div>
     </section>
   </main>
+
+  <!-- THANH XOÁ MỤC ĐÃ CHỌN CỐ ĐỊNH SÁT ĐÁY -->
+  <div id="bulkActionBar">
+    <div class="bulk-bar-inner">
+      <button type="button" class="btn sec" style="flex: 0 0 auto;" onclick="clearSelection()">Bỏ chọn</button>
+      <button type="button" class="btn red" id="btnBulkDelete" style="flex: 1;" onclick="bulkDelete()">🗑️ Xoá 0 mục đã chọn</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -305,40 +337,72 @@ let isSuperAdmin = false;
 let isAdmin = false;
 
 let items = [], qrInstance = null, scanner = null;
-let currentFiles = [];     // File mới chọn từ máy (chưa upload)
-let currentFileUrls = [];  // URL file đã lưu trên Drive
+let currentFiles = [];
+let currentFileUrls = [];
 let currentEditId = '';
 let selectedIds = new Set();
 
-/* CHUẨN HÓA LINK GOOGLE DRIVE & PHÂN LOẠI ẢNH / TÀI LIỆU */
+/* CHUẨN HÓA LINK GOOGLE DRIVE & TỐI ƯU THUMBNAIL TẢI NHANH */
 function parseDriveFile(rawUrl) {
   let url = String(rawUrl || '').trim();
   if (!url) return null;
 
-  // Chuyển đổi link cũ drive.google.com/uc?id=... sang lh3 để hiển thị ảnh không bị chặn
   let driveIdMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
   let docMatch = url.match(/#doc_([a-zA-Z0-9]+)/i);
 
   if (docMatch) {
-    return { isImg: false, viewUrl: url, imgUrl: '', ext: docMatch[1].toUpperCase(), name: 'Tài liệu.' + docMatch[1].toLowerCase() };
+    return { isImg: false, viewUrl: url, thumbUrl: '', ext: docMatch[1].toUpperCase(), name: 'Tài liệu.' + docMatch[1].toLowerCase() };
   }
 
-  // Nếu là link Google Drive / lh3 thì mặc định là ảnh
   if (url.includes('lh3.googleusercontent.com') || url.includes('drive.google.com')) {
-    let imgUrl = url;
+    let baseImgUrl = url;
     if (url.includes('drive.google.com') && driveIdMatch) {
-      imgUrl = 'https://lh3.googleusercontent.com/d/' + driveIdMatch[1];
+      baseImgUrl = 'https://lh3.googleusercontent.com/d/' + driveIdMatch[1];
     }
-    return { isImg: true, viewUrl: imgUrl, imgUrl: imgUrl, ext: 'IMG', name: 'Hình ảnh' };
+    const cleanBase = baseImgUrl.split('=')[0];
+    return { isImg: true, viewUrl: cleanBase, thumbUrl: cleanBase + '=w500', ext: 'IMG', name: 'Hình ảnh' };
   }
 
-  // Link thường có đuôi ảnh
   if (url.match(/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i)) {
-    return { isImg: true, viewUrl: url, imgUrl: url, ext: 'IMG', name: url.split('/').pop().split('?')[0] };
+    return { isImg: true, viewUrl: url, thumbUrl: url, ext: 'IMG', name: url.split('/').pop().split('?')[0] };
   }
 
   let ext = (url.split('.').pop().split(/[?#]/)[0] || 'FILE').substring(0, 4).toUpperCase();
-  return { isImg: false, viewUrl: url, imgUrl: '', ext: ext, name: 'Tài liệu' };
+  return { isImg: false, viewUrl: url, thumbUrl: '', ext: ext, name: 'Tài liệu' };
+}
+
+/* NÉN ẢNH TỰ ĐỘNG XUỐNG <= 200 KB */
+function compressImageToTargetKB(img, targetKB = 200) {
+  const canvas = document.createElement('canvas');
+  let maxDim = 900;
+  let quality = 0.72;
+  let dataUrl = '';
+
+  const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
+  canvas.width = Math.round(img.width * ratio);
+  canvas.height = Math.round(img.height * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  while (quality >= 0.35) {
+    dataUrl = canvas.toDataURL('image/jpeg', quality);
+    const sizeKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+    if (sizeKB <= targetKB) break;
+    quality -= 0.08;
+  }
+
+  // Nếu ảnh quá nhiều chi tiết vẫn vượt 200KB thì hạ chiều ngang xuống 650px
+  const currentKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+  if (currentKB > targetKB) {
+    const ratio2 = Math.min(1, 650 / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * ratio2);
+    canvas.height = Math.round(img.height * ratio2);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+  }
+
+  const finalKB = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+  return { dataUrl, sizeKB: finalKB };
 }
 
 async function callApi(funcName, args = []) {
@@ -376,6 +440,8 @@ function lockToLoginScreen() {
   ADMIN_PASS = '';
   ORG_ID = '';
   items = [];
+  selectedIds.clear();
+  updateBulkBar();
   document.getElementById('appScreen').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'block';
   showLogin();
@@ -463,7 +529,7 @@ async function startApp() {
   }
   const els = document.querySelectorAll('.admin-only');
   els.forEach(el => {
-    if (el.id === 'btnUpdate' || el.id === 'btnDelete' || el.id === 'btnBulkDelete') return;
+    if (el.id === 'btnUpdate' || el.id === 'btnDelete') return;
     el.style.display = (isAdmin || isSuperAdmin) ? 'block' : 'none';
   });
   document.querySelector('nav button[data-t="list"]').click();
@@ -499,6 +565,8 @@ async function loadOrgList() {
 
 function changeType(type) {
   LOAI = type;
+  selectedIds.clear();
+  updateBulkBar();
   const btnC = document.getElementById('btnTypeCCDC');
   const btnT = document.getElementById('btnTypeTSCD');
   if (type === 'CCDC') {
@@ -517,6 +585,7 @@ function changeType(type) {
 function changeOrg() {
   ORG_ID = document.getElementById('orgSelect').value;
   selectedIds.clear();
+  updateBulkBar();
   loadList();
 }
 
@@ -533,6 +602,7 @@ document.querySelectorAll('nav button').forEach(b => {
     document.querySelectorAll('.pane').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     document.getElementById(b.dataset.t).classList.add('on');
+    updateBulkBar();
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
@@ -548,12 +618,11 @@ function showMsg(txt, ok = true) {
   if (ok) setTimeout(() => { el.textContent = ''; el.className = ''; }, 4000);
 }
 
-/* RENDER DANH SÁCH FILE PREVIEW TRONG FORM (CÓ NÚT XOÁ) */
+/* RENDER DANH SÁCH FILE PREVIEW TRONG FORM */
 function renderFilePreviews() {
   const container = document.getElementById('filePreviewList');
   container.innerHTML = '';
 
-  // 1. File đã có trên Drive
   currentFileUrls.forEach((rawUrl, idx) => {
     const info = parseDriveFile(rawUrl);
     if (!info) return;
@@ -561,20 +630,20 @@ function renderFilePreviews() {
     div.className = 'file-item-img';
     const delBtn = `<button type="button" class="btn-del-file" title="Xoá file này" onclick="removeExistingFile(${idx})">×</button>`;
     if (info.isImg) {
-      div.innerHTML = `${delBtn}<a href="${info.viewUrl}" target="_blank"><img src="${info.imgUrl}" referrerpolicy="no-referrer"></a><span class="file-name">Ảnh ${idx + 1}</span>`;
+      div.innerHTML = `${delBtn}<a href="${info.viewUrl}" target="_blank"><img src="${info.thumbUrl}" referrerpolicy="no-referrer"></a><span class="file-name">Ảnh ${idx + 1}</span>`;
     } else {
       div.innerHTML = `${delBtn}<a href="${info.viewUrl}" target="_blank" class="file-item-doc"><span>📄</span><div>${info.ext}</div></a><span class="file-name">${info.name}</span>`;
     }
     container.appendChild(div);
   });
 
-  // 2. File mới chọn từ thiết bị
   currentFiles.forEach((f, idx) => {
     const div = document.createElement('div');
     div.className = 'file-item-img';
     const delBtn = `<button type="button" class="btn-del-file" title="Bỏ chọn" onclick="removeNewFile(${idx})">×</button>`;
     if (f.base64.startsWith('data:image')) {
-      div.innerHTML = `${delBtn}<img src="${f.base64}"><span class="file-name">${f.name}</span>`;
+      const sizeLabel = f.sizeKB ? ` (${f.sizeKB}KB)` : '';
+      div.innerHTML = `${delBtn}<img src="${f.base64}"><span class="file-name">${f.name}${sizeLabel}</span>`;
     } else {
       const ext = f.name.split('.').pop().toUpperCase();
       div.innerHTML = `${delBtn}<div class="file-item-doc"><span>📄</span><div>${ext}</div></div><span class="file-name">${f.name}</span>`;
@@ -598,24 +667,17 @@ function handleFileSelect(input) {
     const file = files[i];
     const reader = new FileReader();
     reader.onload = function(e) {
-      let dataUrl = e.target.result;
+      const rawDataUrl = e.target.result;
       if (file.type.startsWith('image/')) {
         const img = new Image();
         img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 900;
-          const scaleSize = Math.min(1, MAX_WIDTH / img.width);
-          canvas.width = img.width * scaleSize;
-          canvas.height = img.height * scaleSize;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          dataUrl = canvas.toDataURL('image/jpeg', 0.75);
-          currentFiles.push({ base64: dataUrl, name: file.name });
+          const compressed = compressImageToTargetKB(img, 200);
+          currentFiles.push({ base64: compressed.dataUrl, name: file.name, sizeKB: compressed.sizeKB });
           renderFilePreviews();
         };
-        img.src = dataUrl;
+        img.src = rawDataUrl;
       } else {
-        currentFiles.push({ base64: dataUrl, name: file.name });
+        currentFiles.push({ base64: rawDataUrl, name: file.name });
         renderFilePreviews();
       }
     };
@@ -666,18 +728,15 @@ async function saveItem(isUpdate) {
     let recordId = currentEditId;
     const targetOrgForItem = recordId ? recordId.split('-')[0] : ORG_ID;
 
-    // BƯỚC 1: Tạo mới để lấy ID
     if (!isUpdate) {
       d.files = currentFileUrls.join(',');
       const res = await callApi('addItem', [d]);
       recordId = res.id;
       currentEditId = recordId;
-      // Chuyển sang chế độ Cập nhật ngay để tránh tạo trùng nếu bước upload ảnh bị rớt mạng
       document.getElementById('btnSave').style.display = 'none';
       document.getElementById('btnUpdate').style.display = 'block';
     }
 
-    // BƯỚC 2: Upload file mới nếu có
     let fileUrls = [...currentFileUrls];
     if (currentFiles.length > 0) {
       showMsg(`Đang tải lên ${currentFiles.length} file...`);
@@ -691,7 +750,6 @@ async function saveItem(isUpdate) {
       renderFilePreviews();
     }
 
-    // BƯỚC 3: Cập nhật đầy đủ thông tin + link file
     d.id = recordId;
     d.files = fileUrls.join(',');
     await callApi('updateItem', [d]);
@@ -794,9 +852,14 @@ function fillForm(item) {
   showMsg('Đang sửa: ' + (item['Tên công cụ dụng cụ'] || item['Tên TSCĐ và ký hiệu']));
 }
 
+/* XÁC NHẬN 2 LẦN KHI XOÁ MỤC ĐANG SỬA */
 async function deleteCurrent() {
   if (!currentEditId) return;
-  if (!confirm('Xoá mục này? Không thể hoàn tác!')) return;
+  const itemName = (LOAI === 'CCDC' ? document.getElementById('ccdc_ten').value : document.getElementById('tscd_ten').value).trim() || currentEditId;
+  
+  if (!confirm(`Bước 1/2: Bạn có muốn xoá mục "${itemName}" không?`)) return;
+  if (!confirm(`⚠️ XÁC NHẬN LẦN 2:\nDữ liệu của "${itemName}" sẽ bị xoá vĩnh viễn và KHÔNG THỂ khôi phục!\n\nBấm OK để xoá ngay.`)) return;
+
   try {
     await callApi('deleteItems', [[currentEditId]]);
     showMsg('✅ Đã xoá!'); resetForm();
@@ -804,13 +867,59 @@ async function deleteCurrent() {
   } catch (e) { showMsg('❌ Lỗi: ' + e.message, false); }
 }
 
+/* QUẢN LÝ THANH XOÁ HÀNG LOẠT CỐ ĐỊNH DƯỚI ĐÁY */
+function updateBulkBar() {
+  const bar = document.getElementById('bulkActionBar');
+  const mainEl = document.getElementById('mainContainer');
+  const isListPaneActive = document.getElementById('list').classList.contains('on');
+  const canShow = (isAdmin || isSuperAdmin) && ORG_ID !== 'ALL' && selectedIds.size > 0 && isListPaneActive;
+
+  if (canShow) {
+    bar.style.display = 'block';
+    mainEl.classList.add('has-bulk-bar');
+    document.getElementById('btnBulkDelete').textContent = `🗑️ Xoá ${selectedIds.size} mục đã chọn`;
+  } else {
+    bar.style.display = 'none';
+    mainEl.classList.remove('has-bulk-bar');
+  }
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  document.querySelectorAll('#listBody input[type="checkbox"]').forEach(cb => cb.checked = false);
+  updateBulkBar();
+}
+
+function toggleSelect(id, checked) {
+  if (checked) selectedIds.add(id); else selectedIds.delete(id);
+  updateBulkBar();
+}
+
+/* XÁC NHẬN 2 LẦN KHI XOÁ DANH MỤC ĐÃ CHỌN */
 async function bulkDelete() {
   if (selectedIds.size === 0) return alert('Chưa chọn mục nào!');
-  if (!confirm(`Xoá ${selectedIds.size} mục đã chọn?`)) return;
+  const count = selectedIds.size;
+
+  if (!confirm(`Bước 1/2: Bạn đã chọn xoá ${count} mục. Bạn có chắc muốn tiếp tục không?`)) return;
+  if (!confirm(`⚠️ XÁC NHẬN LẦN 2:\nToàn bộ ${count} mục đã chọn sẽ bị xoá vĩnh viễn khỏi Google Sheet và KHÔNG THỂ khôi phục!\n\nBấm OK để xác nhận xoá.`)) return;
+
+  const btn = document.getElementById('btnBulkDelete');
+  const oldText = btn.textContent;
+  btn.textContent = 'Đang xoá...';
+  btn.disabled = true;
+
   try {
     const res = await callApi('deleteItems', [Array.from(selectedIds)]);
-    showMsg(`✅ Đã xoá ${res.count} mục!`); selectedIds.clear(); loadList();
-  } catch (e) { alert('Lỗi: ' + e.message); }
+    selectedIds.clear();
+    updateBulkBar();
+    alert(`✅ Đã xoá thành công ${res.count} mục!`);
+    loadList();
+  } catch (e) {
+    alert('Lỗi khi xoá: ' + e.message);
+  } finally {
+    btn.textContent = oldText;
+    btn.disabled = false;
+  }
 }
 
 function startScan() {
@@ -837,7 +946,6 @@ async function lookup(scannedText) {
   try {
     const item = await callApi('findItem', [id]); 
     if (!item) { box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
-    // Đưa vào mảng items tạm để nút Sửa hoạt động ngay
     if (!items.find(x => x['ID'] === item['ID'])) items.push(item);
 
     let html = '<div class="card">';
@@ -874,7 +982,7 @@ function buildFileListHTML(fileField) {
     const info = parseDriveFile(rawUrl);
     if (!info) return;
     if (info.isImg) {
-      html += `<div class="file-item-img"><a href="${info.viewUrl}" target="_blank"><img src="${info.imgUrl}" referrerpolicy="no-referrer"><div class="file-name">Ảnh ${idx + 1}</div></a></div>`;
+      html += `<div class="file-item-img"><a href="${info.viewUrl}" target="_blank"><img src="${info.thumbUrl}" loading="lazy" referrerpolicy="no-referrer"><div class="file-name">Ảnh ${idx + 1}</div></a></div>`;
     } else {
       html += `<div class="file-item-img"><a href="${info.viewUrl}" target="_blank" class="file-item-doc"><span>📄</span><div>${info.ext}</div></a><div class="file-name">${info.name}</div></div>`;
     }
@@ -899,14 +1007,14 @@ async function loadList() {
 function renderList() {
   const q = (document.getElementById('search').value || '').toLowerCase();
   const body = document.getElementById('listBody');
-  if (!items || items.length === 0) { body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
+  if (!items || items.length === 0) { body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; updateBulkBar(); return; }
   const filt = items.filter(i => {
     const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
     return String(ten || '').toLowerCase().includes(q) || String(ma || '').toLowerCase().includes(q);
   });
-  if (!filt.length) { body.innerHTML = '<div class="muted">Không tìm thấy kết quả</div>'; return; }
-  document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0 && ORG_ID !== 'ALL') ? 'block' : 'none';
+  if (!filt.length) { body.innerHTML = '<div class="muted">Không tìm thấy kết quả</div>'; updateBulkBar(); return; }
+  updateBulkBar();
 
   body.innerHTML = '<div class="card" style="padding: 0 14px;">' + filt.map(i => {
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
@@ -969,12 +1077,6 @@ function toggleDetail(headerElement) {
     detail.classList.add('active');
     headerElement.querySelector('.right-area span').innerText = '▲';
   }
-}
-
-function toggleSelect(id, checked) {
-  if (checked) selectedIds.add(id); else selectedIds.delete(id);
-  document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0) ? 'block' : 'none';
-  document.getElementById('btnBulkDelete').textContent = `Xoá ${selectedIds.size} mục đã chọn`;
 }
 
 function exportToExcel() {

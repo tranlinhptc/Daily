@@ -68,13 +68,13 @@ window.onload = async () => {
     document.getElementById('donvi').innerText = result.data.donvi;
     document.getElementById('sdt').innerText = result.data.sdt;
 
-    // HIỂN THỊ ẢNH
     if (result.data.files) {
       document.getElementById('fileContainer').style.display = 'block';
       let html = '';
       result.data.files.split(',').filter(u=>u).forEach(url => {
+        // Thêm referrerpolicy để ảnh không bị Google chặn
         const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-        if (isImg) html += `<div class="file-item"><a href="${url}" target="_blank"><img src="${url}"></a></div>`;
+        if (isImg) html += `<div class="file-item"><a href="${url}" target="_blank"><img src="${url}" referrerpolicy="no-referrer"></a></div>`;
         else {
           const ext = url.split('.').pop().substring(0,3).toUpperCase();
           html += `<div class="file-item"><a href="${url}" target="_blank" class="file-doc"><span>📄</span><div>${ext}</div></a></div>`;

@@ -123,14 +123,12 @@
     </div>
   </header>
   <nav>
-    <!-- Đã đổi mặc định tab Danh sách lên đầu -->
     <button class="on" data-t="list">Danh sách</button>
     <button data-t="form">Thêm / Sửa</button>
     <button data-t="scan">Quét QR</button>
   </nav>
 
   <main>
-    <!-- Đã chuyển list lên trên và active mặc định -->
     <section id="list" class="pane on">
       <div class="row" style="margin-bottom:10px;">
         <input id="search" placeholder="🔍 Tìm kiếm..." oninput="renderList()" style="flex:2">
@@ -159,11 +157,27 @@
           <div style="flex:2"><label>Tên CCDC *</label><textarea id="ccdc_ten" placeholder="VD: Máy khoan"></textarea></div>
           <div style="flex:1"><label>Mã CCDC</label><input id="ccdc_ma"></div>
         </div>
-        <div class="row"><div><label>Bộ phận SD</label><input id="ccdc_boPhan"></div><div><label>ĐVT</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div></div>
-        <div class="row"><div><label>Số lượng</label><input id="ccdc_sl" type="number" value="1"></div><div><label>Đơn giá</label><input id="ccdc_dg" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
-        <div class="row"><div><label>GT đã phân bổ</label><input id="ccdc_gtpb" type="text" value="0" oninput="formatNumberInput(this)"></div><div><label>GT còn lại</label><input id="ccdc_gtcl" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
-        <div class="row"><div><label>Số PXK</label><input id="ccdc_pxk"></div><div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div></div>
-        <div class="row"><div><label>TG phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div><div><label>Tình trạng</label><textarea id="ccdc_tinhTrang"></textarea></div></div>
+        <!-- Ẩn Bộ phận SD -->
+        <div class="row" style="display:none;">
+          <input id="ccdc_boPhan">
+        </div>
+        <div class="row">
+          <div><label>ĐVT</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div>
+          <div><label>Số lượng</label><input id="ccdc_sl" type="number" value="1"></div>
+        </div>
+        <div class="row">
+          <div><label>Đơn giá</label><input id="ccdc_dg" type="text" value="0" oninput="formatNumberInput(this)"></div>
+          <div><label>GT đã phân bổ</label><input id="ccdc_gtpb" type="text" value="0" oninput="formatNumberInput(this)"></div>
+        </div>
+        <div class="row">
+          <div><label>GT còn lại</label><input id="ccdc_gtcl" type="text" value="0" oninput="formatNumberInput(this)"></div>
+          <div><label>Số PXK</label><input id="ccdc_pxk"></div>
+        </div>
+        <div class="row">
+          <div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div>
+          <div><label>TG phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div>
+        </div>
+        <label>Tình trạng</label><textarea id="ccdc_tinhTrang"></textarea>
       </div>
 
       <div id="formTSCD" style="display:none">
@@ -214,7 +228,6 @@ let selectedIds = new Set();
 async function callApi(funcName, args = []) {
   const payload = { action: funcName, orgId: ORG_ID || 'ALL', type: LOAI, args: args };
   if (ADMIN_PASS) payload.token = ADMIN_PASS; 
-  
   try {
     const response = await fetch(WEB_APP_URL, {
       method: 'POST',
@@ -243,19 +256,14 @@ function showRegister() {
 async function doLogin() {
   const id = document.getElementById('loginOrgId').value.trim();
   const pass = document.getElementById('loginPass').value.trim();
-  
   if (!id || !pass) return alert("Nhập đủ mã đơn vị và mật khẩu!");
-
   const btn = document.querySelector('#loginForm .btn.green');
   const oldText = btn.textContent;
   btn.textContent = 'Đang kiểm tra...'; btn.disabled = true;
-
   try {
     ADMIN_PASS = pass;
     ORG_ID = id;
-    
     const res = await callApi('checkAuth');
-    
     if(res.role === 'super') {
       isSuperAdmin = true; isAdmin = false;
       localStorage.setItem('admin_pass', pass);
@@ -286,17 +294,12 @@ async function doRegister() {
     adminPass: document.getElementById('regAdminPass').value.trim(),
     phone: document.getElementById('regPhone').value.trim()
   };
-  
   if (!form.inviteCode) return alert("Chưa nhập mã mời!");
-  if (!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass) {
-    return alert("Vui lòng nhập đầy đủ thông tin!");
-  }
+  if (!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass) return alert("Vui lòng nhập đầy đủ thông tin!");
 
   const btn = document.querySelector('#registerForm .btn.green');
   const oldText = btn.textContent;
-  btn.textContent = 'Đang xử lý...'; 
-  btn.disabled = true;
-
+  btn.textContent = 'Đang xử lý...'; btn.disabled = true;
   try {
     await callApi('registerOrg', [form]);
     alert("Đăng ký thành công! Hãy đăng nhập bằng mã đơn vị vừa tạo.");
@@ -304,14 +307,7 @@ async function doRegister() {
     document.getElementById('loginOrgId').value = form.orgId;
     document.getElementById('loginPass').value = form.adminPass;
   } catch(err) {
-    if(err.message.includes("Lỗi kết nối") || err.message.includes("Failed to fetch")) {
-      alert("Hệ thống đã ghi nhận thông tin. Vui lòng thử Đăng nhập!");
-      showLogin();
-      document.getElementById('loginOrgId').value = form.orgId;
-      document.getElementById('loginPass').value = form.adminPass;
-    } else {
-      alert("Lỗi đăng ký: " + err.message);
-    }
+    alert("Lỗi đăng ký: " + err.message);
   } finally {
     btn.textContent = oldText; 
     btn.disabled = false;
@@ -333,14 +329,11 @@ async function startApp() {
     document.getElementById('orgSelect').style.display = 'none';
     await loadOrgTitle();
   }
-  
   const els = document.querySelectorAll('.admin-only');
   els.forEach(el => {
     if (el.id === 'btnUpdate' || el.id === 'btnDelete' || el.id === 'btnBulkDelete') return;
     el.style.display = (isAdmin || isSuperAdmin) ? 'block' : 'none';
   });
-  
-  // Mặc định mở tab Danh sách khi đăng nhập thành công
   document.querySelector('nav button[data-t="list"]').click();
 }
 
@@ -372,15 +365,12 @@ function changeType(type) {
   LOAI = type;
   const btnC = document.getElementById('btnTypeCCDC');
   const btnT = document.getElementById('btnTypeTSCD');
-  
   if (type === 'CCDC') {
-    btnC.className = 'type-btn active-ccdc';
-    btnT.className = 'type-btn';
+    btnC.className = 'type-btn active-ccdc'; btnT.className = 'type-btn';
     document.getElementById('formCCDC').style.display = 'block';
     document.getElementById('formTSCD').style.display = 'none';
   } else {
-    btnT.className = 'type-btn active-tscd';
-    btnC.className = 'type-btn';
+    btnT.className = 'type-btn active-tscd'; btnC.className = 'type-btn';
     document.getElementById('formCCDC').style.display = 'none';
     document.getElementById('formTSCD').style.display = 'block';
   }
@@ -407,11 +397,9 @@ document.querySelectorAll('nav button').forEach(b=>{
     document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
     document.getElementById(b.dataset.t).classList.add('on');
-    
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
-    
     if (b.dataset.t === 'scan') { setTimeout(() => { startScan(); }, 100); }
   };
 });
@@ -467,19 +455,34 @@ function addToPreview(base64, fileName) {
 
 async function saveItem(isUpdate){
   let d = {};
+  // Tự động gán Bộ phận SD = Mã Đơn Vị (D1 -> TNLĐ)
+  let defaultBoPhan = ORG_ID.toUpperCase();
+  if (ORG_ID === 'D1') defaultBoPhan = 'TNLĐ'; 
+  d.boPhan = defaultBoPhan;
+
   if (LOAI === 'CCDC') {
-    d = { ten: document.getElementById('ccdc_ten').value.trim(), ma: document.getElementById('ccdc_ma').value.trim(),
-      boPhan: document.getElementById('ccdc_boPhan').value.trim(), dvt: document.getElementById('ccdc_dvt').value.trim(),
-      soLuong: document.getElementById('ccdc_sl').value, donGia: parseNumber(document.getElementById('ccdc_dg').value),
-      giaTriPhanBo: parseNumber(document.getElementById('ccdc_gtpb').value), giaTriConLai: parseNumber(document.getElementById('ccdc_gtcl').value),
-      soPXK: document.getElementById('ccdc_pxk').value.trim(), ngayXuat: document.getElementById('ccdc_ngay').value,
-      thoiGianPhanBo: document.getElementById('ccdc_tgpb').value, tinhTrang: document.getElementById('ccdc_tinhTrang').value.trim() };
+    d.ten = document.getElementById('ccdc_ten').value.trim();
+    d.ma = document.getElementById('ccdc_ma').value.trim();
+    d.dvt = document.getElementById('ccdc_dvt').value.trim();
+    d.soLuong = document.getElementById('ccdc_sl').value; 
+    d.donGia = parseNumber(document.getElementById('ccdc_dg').value);
+    d.giaTriPhanBo = parseNumber(document.getElementById('ccdc_gtpb').value); 
+    d.giaTriConLai = parseNumber(document.getElementById('ccdc_gtcl').value);
+    d.soPXK = document.getElementById('ccdc_pxk').value.trim(); 
+    d.ngayXuat = document.getElementById('ccdc_ngay').value;
+    d.thoiGianPhanBo = document.getElementById('ccdc_tgpb').value; 
+    d.tinhTrang = document.getElementById('ccdc_tinhTrang').value.trim();
   } else {
-    d = { ten: document.getElementById('tscd_ten').value.trim(), soThe: document.getElementById('tscd_soThe').value.trim(),
-      maSo: document.getElementById('tscd_maSo').value.trim(), nguonVon: document.getElementById('tscd_nguonVon').value.trim(),
-      namSX: document.getElementById('tscd_namSX').value, namSD: document.getElementById('tscd_namSD').value,
-      nuocSX: document.getElementById('tscd_nuocSX').value.trim(), nguyenGia: parseNumber(document.getElementById('tscd_nguyenGia').value),
-      soLuong: document.getElementById('tscd_sl').value, hienTrang: document.getElementById('tscd_hienTrang').value.trim() };
+    d.ten = document.getElementById('tscd_ten').value.trim(); 
+    d.soThe = document.getElementById('tscd_soThe').value.trim();
+    d.maSo = document.getElementById('tscd_maSo').value.trim(); 
+    d.nguonVon = document.getElementById('tscd_nguonVon').value.trim();
+    d.namSX = document.getElementById('tscd_namSX').value; 
+    d.namSD = document.getElementById('tscd_namSD').value;
+    d.nuocSX = document.getElementById('tscd_nuocSX').value.trim(); 
+    d.nguyenGia = parseNumber(document.getElementById('tscd_nguyenGia').value);
+    d.soLuong = document.getElementById('tscd_sl').value; 
+    d.hienTrang = document.getElementById('tscd_hienTrang').value.trim();
   }
   
   if(!d.ten) return showMsg('Nhập Tên!', false);
@@ -488,40 +491,35 @@ async function saveItem(isUpdate){
   document.getElementById('btnUpdate').disabled = true;
 
   try {
-    // BƯỚC 1: Lưu thông tin trước (không có file) để lấy ID
-    let res;
-    d.files = currentFileUrls.join(','); // Tạm thời chỉ lưu link file cũ (nếu có)
-    
-    if (isUpdate) {
-      d.id = currentEditId;
-      await callApi('updateItem', [d]);
-      res = { id: currentEditId };
-    } else {
-      res = await callApi('addItem', [d]); 
-      currentEditId = res.id; 
+    let recordId = currentEditId;
+
+    // BƯỚC 1: Lưu thông tin (nếu thêm mới) để lấy ID
+    if (!isUpdate) {
+      d.files = '';
+      const res = await callApi('addItem', [d]);
+      recordId = res.id;
+      currentEditId = recordId;
     }
 
-    // BƯỚC 2: Up file mới (nếu có) với tên = ID + Tên file
+    // BƯỚC 2: Upload file mới (dùng recordId để đặt tên)
     let fileUrls = [...currentFileUrls];
     if (currentFiles.length > 0) {
       showMsg(`Đang upload ${currentFiles.length} file...`);
       const uploadPromises = currentFiles.map(fileObj => 
-        // Truyền thêm res.id vào cuối để Backend đặt tên file chuẩn
-        callApi('uploadFile', [fileObj.base64, fileObj.name, res.id]) 
+        // Tham số thứ 3 (recordId) sẽ được dùng làm tiền tố tên file
+        callApi('uploadFile', [fileObj.base64, fileObj.name, recordId]) 
       );
       const newUrls = await Promise.all(uploadPromises);
       fileUrls = fileUrls.concat(newUrls);
     }
-    
+
     // BƯỚC 3: Cập nhật lại link file vào Sheet
+    d.id = recordId;
     d.files = fileUrls.join(',');
-    if (isUpdate || currentFiles.length > 0) {
-      d.id = currentEditId;
-      await callApi('updateItem', [d]);
-    }
+    await callApi('updateItem', [d]);
 
     showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
-    if(!isUpdate) showQR(res.id);
+    if(!isUpdate) showQR(recordId);
     
     document.getElementById('btnSave').disabled = false;
     document.getElementById('btnUpdate').disabled = false;
@@ -532,6 +530,7 @@ async function saveItem(isUpdate){
     document.getElementById('btnUpdate').disabled = false;
   }
 }
+
 function showQR(id){
   const wrap = document.getElementById('qrwrap');
   wrap.style.display = 'block';
@@ -572,7 +571,6 @@ function fillForm(item) {
   if (LOAI === 'CCDC') {
     document.getElementById('ccdc_ten').value = item['Tên công cụ dụng cụ'] || '';
     document.getElementById('ccdc_ma').value = item['Mã CCDC'] || '';
-    document.getElementById('ccdc_boPhan').value = item['Bộ phận sử dụng'] || '';
     document.getElementById('ccdc_dvt').value = item['ĐVT'] || '';
     document.getElementById('ccdc_sl').value = item['Số lượng'] || 0;
     document.getElementById('ccdc_dg').value = formatMoney(item['Đơn giá']);
@@ -600,12 +598,10 @@ function fillForm(item) {
     currentFileUrls.forEach(url => {
       const div = document.createElement('div'); div.className = 'file-item-img';
       const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-      
-      // Cắt lấy tên file từ URL để hiển thị
       let fileName = url.split('/').pop().split('?')[0]; 
       if(fileName.length > 20) fileName = fileName.substring(0,15) + '...';
       
-      if (isImg) div.innerHTML = `<img src="${url}"><a href="${url}" target="_blank">Xem ảnh</a>`;
+      if (isImg) div.innerHTML = `<img src="${url}" referrerpolicy="no-referrer"><a href="${url}" target="_blank">Xem ảnh</a>`;
       else {
         const ext = url.split('.').pop().substring(0,3).toUpperCase();
         div.innerHTML = `<a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a>`;
@@ -699,7 +695,7 @@ function buildFileListHTML(fileField) {
     let fileName = url.split('/').pop().split('?')[0];
     if(fileName.length > 15) fileName = fileName.substring(0,12) + '...';
 
-    if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}"><div class="file-name">${fileName}</div></a></div>`;
+    if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}" referrerpolicy="no-referrer"><div class="file-name">${fileName}</div></a></div>`;
     else {
       const ext = url.split('.').pop().substring(0,3).toUpperCase();
       html += `<div class="file-item-img"><a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a><div class="file-name">${fileName}</div></div>`;
@@ -738,7 +734,6 @@ function renderList(){
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     let code = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
     
-    // Xử lý màu chữ: Xanh biển nếu giá trị còn lại > 0, Đen nếu = 0
     let titleColor = '#111'; // Mặc định đen
     if (LOAI === 'CCDC') {
       const valLeft = Number(i['Giá trị còn lại']) || 0;
@@ -749,7 +744,6 @@ function renderList(){
 
     let detailHtml = '';
     if(LOAI === 'CCDC') {
-      // Đã bỏ Bộ phận SD và Số lượng, thêm Ngày xuất kho
       detailHtml += `<div class="kv"><b>Ngày xuất kho</b><span class="val">${i['Ngày xuất kho']||'---'}</span></div>`;
       detailHtml += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(i['Đơn giá'])} đ</span></div>`;
       detailHtml += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(i['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(i['Giá trị còn lại'])} đ</span></div>`;
@@ -878,15 +872,12 @@ function importExcel(input) {
   reader.readAsArrayBuffer(file);
 }
 
-// Xử lý tự động đăng nhập lại khi F5
 window.onload = () => {
   const savedPass = localStorage.getItem('admin_pass');
   const savedOrg = localStorage.getItem('org_id');
-  
   if (savedPass && savedOrg) {
     ORG_ID = savedOrg;
     ADMIN_PASS = savedPass;
-    
     callApi('checkAuth').then(res => {
       if (res.role === 'super') { isSuperAdmin = true; }
       else if (res.role === 'admin') { isAdmin = true; }

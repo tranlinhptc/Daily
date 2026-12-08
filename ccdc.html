@@ -488,22 +488,36 @@ async function saveItem(isUpdate){
   document.getElementById('btnUpdate').disabled = true;
 
   try {
-    let fileUrls = [...currentFileUrls];
-    if (currentFiles.length > 0) {
-      showMsg(`Đang upload ${currentFiles.length} file...`);
-      const uploadPromises = currentFiles.map(fileObj => callApi('uploadFile', [fileObj.base64, fileObj.name]));
-      const newUrls = await Promise.all(uploadPromises);
-      fileUrls = fileUrls.concat(newUrls);
-    }
-    d.files = fileUrls.join(',');
-
+    // BƯỚC 1: Lưu thông tin trước (không có file) để lấy ID
     let res;
+    d.files = currentFileUrls.join(','); // Tạm thời chỉ lưu link file cũ (nếu có)
+    
     if (isUpdate) {
       d.id = currentEditId;
-      res = await callApi('updateItem', [d]);
+      await callApi('updateItem', [d]);
+      res = { id: currentEditId };
     } else {
       res = await callApi('addItem', [d]); 
       currentEditId = res.id; 
+    }
+
+    // BƯỚC 2: Up file mới (nếu có) với tên = ID + Tên file
+    let fileUrls = [...currentFileUrls];
+    if (currentFiles.length > 0) {
+      showMsg(`Đang upload ${currentFiles.length} file...`);
+      const uploadPromises = currentFiles.map(fileObj => 
+        // Truyền thêm res.id vào cuối để Backend đặt tên file chuẩn
+        callApi('uploadFile', [fileObj.base64, fileObj.name, res.id]) 
+      );
+      const newUrls = await Promise.all(uploadPromises);
+      fileUrls = fileUrls.concat(newUrls);
+    }
+    
+    // BƯỚC 3: Cập nhật lại link file vào Sheet
+    d.files = fileUrls.join(',');
+    if (isUpdate || currentFiles.length > 0) {
+      d.id = currentEditId;
+      await callApi('updateItem', [d]);
     }
 
     showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
@@ -518,7 +532,6 @@ async function saveItem(isUpdate){
     document.getElementById('btnUpdate').disabled = false;
   }
 }
-
 function showQR(id){
   const wrap = document.getElementById('qrwrap');
   wrap.style.display = 'block';

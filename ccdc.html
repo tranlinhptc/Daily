@@ -1,114 +1,177 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Quản lý CCDC & TSCĐ</title>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
 <style>
-  *{box-sizing:border-box}
-  body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;margin:0;background:#f3f5f9;color:#111}
-  header{background:#1a56db;color:#fff;padding:10px 16px;font-size:18px;font-weight:600;display:flex;flex-direction:column;gap:8px}
-  .header-top{display:flex;justify-content:space-between;align-items:center}
-  header button{background:rgba(255,255,255,0.2);border:none;color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;cursor:pointer}
-  #orgSelect{display:none; width:100%; padding:8px; border-radius:6px; border:none; font-size:14px;}
-  nav{display:flex;background:#fff;border-bottom:1px solid #e3e7ee;position:sticky;top:0;z-index:5; overflow-x:auto;}
-  nav button{flex:1; padding:14px 10px; border:0; background:none; font-size:14px; font-weight:600; color:#64748b; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap;}
-  nav button.on{color:#1a56db;border-bottom-color:#1a56db}
-  main{padding:16px;max-width:640px;margin:0 auto}
-  .pane{display:none} .pane.on{display:block}
-  label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:#334155}
-  input,textarea,button,select{font-family:inherit;font-size:15px}
-  input,textarea,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
-  .row{display:flex;gap:8px}.row>*{flex:1}
-  .btn{background:#1a56db;color:#fff;border:0;padding:13px;border-radius:8px;font-weight:600;width:100%;margin-top:14px;cursor:pointer;text-align:center}
-  .btn.sec{background:#fff;color:#1a56db;border:1px solid #1a56db}
-  .btn.green{background:#16a34a}
-  .btn.warning{background:#f59e0b}
-  .btn.red{background:#dc2626}
-  .btn.purple{background:#8b5cf6}
-  .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);margin-top:14px}
-  .kv{display:flex;padding:8px 0;border-bottom:1px dashed #eef1f6;font-size:14px; align-items: flex-start; text-align: left;}
-  .kv:last-child{border:0}
-  .kv b{width:120px;color:#64748b;font-weight:600;flex:none; text-align: left;}
-  .kv .val { flex: 1; text-align: left; font-weight: 500;}
-  #qrbox{display:flex;justify-content:center;padding:16px;background:#fff;border-radius:12px;margin-top:14px}
-  #reader{margin-top:14px;border-radius:12px;overflow:hidden}
-  .muted{color:#64748b;font-size:13px;text-align:center;padding:20px}
-  .ok{background:#dcfce7;color:#166534;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
-  .err{background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;font-size:14px;margin-top:10px}
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; margin: 0; background: #f3f5f9; color: #111; }
   
+  /* HEADER */
+  header { background: #1a56db; color: #fff; padding: 12px 16px; font-size: 18px; font-weight: 600; display: flex; flex-direction: column; gap: 10px; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; }
+  header button { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 500; }
+  #orgSelect { display: none; width: 100%; padding: 9px 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 500; color: #1e293b; background: #fff; }
+
+  /* CỐ ĐỊNH THANH TAB KHI CUỘN */
+  nav {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  }
+  nav button {
+    flex: 1;
+    padding: 14px 8px;
+    border: 0;
+    background: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+  }
+  nav button.on { color: #1a56db; border-bottom-color: #1a56db; background: #f8fafc; }
+
+  main { padding: 16px; max-width: 640px; margin: 0 auto; padding-bottom: 40px; }
+  .pane { display: none; }
+  .pane.on { display: block; }
+
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 5px; color: #334155; }
+  input, textarea, button, select { font-family: inherit; font-size: 15px; }
+  input, textarea, select {
+    width: 100%;
+    min-width: 0; /* Chống tràn ô input date trên iPhone */
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0f172a;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: #1a56db; box-shadow: 0 0 0 2px rgba(26,86,219,0.15); }
+
+  /* LƯỚI 2 CỘT & 3 NÚT ĐỀU NHAU */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  .grid-2 > div { min-width: 0; }
+  .action-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .action-grid-3 .btn { margin-top: 0; padding: 10px 4px; font-size: 13px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px; }
+
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .btn { background: #1a56db; color: #fff; border: 0; padding: 12px; border-radius: 8px; font-weight: 600; width: 100%; margin-top: 14px; cursor: pointer; text-align: center; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn.sec { background: #fff; color: #1a56db; border: 1px solid #1a56db; }
+  .btn.green { background: #16a34a; }
+  .btn.warning { background: #f59e0b; }
+  .btn.red { background: #dc2626; }
+  .btn.purple { background: #8b5cf6; }
+
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-top: 14px; }
+  .kv { display: flex; padding: 8px 0; border-bottom: 1px dashed #eef1f6; font-size: 14px; align-items: flex-start; text-align: left; }
+  .kv:last-child { border: 0; }
+  .kv b { width: 120px; color: #64748b; font-weight: 600; flex: none; text-align: left; }
+  .kv .val { flex: 1; text-align: left; font-weight: 500; word-break: break-word; }
+
+  #qrbox { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; background: #fff; border-radius: 12px; margin-top: 14px; }
+  #reader { margin-top: 14px; border-radius: 12px; overflow: hidden; }
+  .muted { color: #64748b; font-size: 13px; text-align: center; padding: 20px; }
+  .ok { background: #dcfce7; color: #166534; padding: 10px; border-radius: 8px; font-size: 14px; margin-top: 10px; font-weight: 500; }
+  .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 8px; font-size: 14px; margin-top: 10px; font-weight: 500; }
+
+  /* PREVIEW FILE & NÚT XOÁ */
   .file-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
-  .file-item-img { width: 90px; text-align: center; font-size: 11px; }
+  .file-item-img { position: relative; width: 90px; text-align: center; font-size: 11px; }
   .file-item-img img { width: 90px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; display: block; margin-bottom: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-  .file-item-doc { width: 90px; height: 90px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; }
+  .file-item-doc { width: 90px; height: 90px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-decoration: none; color: #1e293b; margin-bottom: 4px; }
   .file-item-doc span { font-size: 24px; margin-bottom: 4px; }
-  .file-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; color: #475569;}
-  
-  .admin-only, .super-only{display:none}
-  .checkbox-cell{width:30px;flex:none;display:flex;align-items:center;justify-content:center}
-  .org-badge{background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;margin-left:6px}
-  
+  .file-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; color: #475569; }
+  .btn-del-file { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; border: 2px solid #fff; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; }
+
+  .admin-only { display: none; }
+  .checkbox-cell { width: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .org-badge { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-top: 3px; }
+
   .type-btn { border: 1px solid #cbd5e1; background: #fff; color: #64748b; font-weight: 600; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
   .type-btn.active-ccdc { background: #0ea5e9; color: #fff; border-color: #0ea5e9; }
   .type-btn.active-tscd { background: #ea580c; color: #fff; border-color: #ea580c; }
 
   .list-item { border-bottom: 1px solid #eef1f6; }
   .list-item:last-child { border-bottom: none; }
-  .list-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; }
+  .list-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; cursor: pointer; gap: 8px; }
   .list-header:hover { background: #f8fafc; }
-  .list-header .title-area { flex: 1; text-align: left; }
-  .list-header .title-area .name { font-size: 15px; font-weight: 700; }
+  .list-header .title-area { flex: 1; text-align: left; min-width: 0; }
+  .list-header .title-area .name { font-size: 15px; font-weight: 700; word-break: break-word; }
   .list-header .title-area .code { color: #64748b; font-size: 13px; font-weight: 400; margin-top: 2px; }
   .list-header .right-area { flex: none; color: #64748b; font-weight: 500; font-size: 14px; }
   .list-detail { display: none; padding: 10px 0 20px 0; background: #fafbfc; border-radius: 0 0 8px 8px; }
   .list-detail.active { display: block; }
-  
-  #loginScreen { max-width: 400px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+  /* MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ */
+  #loginScreen { max-width: 420px; margin: 30px auto; background: #fff; border-radius: 14px; box-shadow: 0 8px 24px rgba(15,23,42,0.1); overflow: hidden; }
+  .auth-tabs { display: flex; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; }
+  .auth-tab { flex: 1; padding: 14px; border: none; background: transparent; font-size: 15px; font-weight: 700; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; }
+  .auth-tab.active { background: #fff; color: #1a56db; border-bottom-color: #1a56db; }
+  .auth-body { padding: 20px; }
 </style>
 </head>
 <body>
 
-<!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
-<div id="loginScreen">
-  <h2 style="text-align: center; color: #1a56db; margin-bottom: 20px;">Hệ Thống Quản Lý</h2>
-  
-  <div id="loginForm">
-    <label>Mã đơn vị (VD: D1)</label>
-    <input id="loginOrgId" placeholder="Nhập mã đơn vị...">
-    <label>Mật khẩu</label>
-    <input id="loginPass" type="password" placeholder="Nhập mật khẩu...">
-    <button class="btn green" onclick="doLogin()">🔑 Đăng nhập</button>
-    <button class="btn sec" onclick="showRegister()" style="margin-top:10px;">✨ Đăng ký đơn vị mới</button>
+<!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ (BẮT BUỘC ĐĂNG NHẬP MỚI XEM ĐƯỢC) -->
+<div id="loginScreen" style="display:none;">
+  <div class="auth-tabs">
+    <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="showLogin()">🔑 Đăng nhập</button>
+    <button type="button" class="auth-tab" id="tabRegisterBtn" onclick="showRegister()">✨ Đăng ký đơn vị</button>
   </div>
 
-  <div id="registerForm" style="display:none;">
-    <h3 style="color:#16a34a; text-align:center;">Đăng ký Đơn vị</h3>
-    
-    <label>Nhập Mã Mời (Admin cung cấp)</label>
-    <input id="regInvite" placeholder="Mã mời...">
-    
-    <label>User (Viết liền, VD: TN_LD)</label>
-    <input id="regOrgId" placeholder="Mã đơn vị...">
-    <label>Tên đơn vị</label>
-    <input id="regOrgName" placeholder="VD: Đội 1...">
-    <label>ID Sheet</label>
-    <input id="regSheetId" placeholder="Lấy trên URL của bạn">
-    <label>ID Thư mục</label>
-    <input id="regFolderId" placeholder="Lấy trên URL của bạn">
-    <label>Mật khẩu</label>
-    <input id="regAdminPass" type="password" placeholder="Mật khẩu...">
-    <label>Sđt liên hệ</label>
-    <input id="regPhone" placeholder="">
-    
-    <button class="btn green" onclick="doRegister()">✅ Đăng ký</button>
-    <button class="btn sec" onclick="showLogin()" style="margin-top:10px;">Quay lại Đăng nhập</button>
+  <div class="auth-body">
+    <div id="loginForm">
+      <h2 style="text-align: center; color: #1a56db; margin: 0 0 16px 0; font-size: 20px;">Hệ Thống Quản Lý Tài Sản</h2>
+      <label>Mã đơn vị (VD: D1)</label>
+      <input id="loginOrgId" placeholder="Nhập mã đơn vị..." onkeydown="if(event.key==='Enter') doLogin()">
+      <label>Mật khẩu</label>
+      <input id="loginPass" type="password" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') doLogin()">
+      <button class="btn green" id="btnDoLogin" onclick="doLogin()">🔑 Đăng nhập hệ thống</button>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <h3 style="color:#16a34a; text-align:center; margin: 0 0 12px 0;">Đăng ký Đơn vị mới</h3>
+      <label>Mã Mời (Admin cấp) *</label>
+      <input id="regInvite" placeholder="Nhập mã mời...">
+      <div class="grid-2">
+        <div>
+          <label>Mã đơn vị (User) *</label>
+          <input id="regOrgId" placeholder="VD: TN_LD">
+        </div>
+        <div>
+          <label>SĐT liên hệ</label>
+          <input id="regPhone" placeholder="09xx...">
+        </div>
+      </div>
+      <label>Tên đơn vị *</label>
+      <input id="regOrgName" placeholder="VD: Tổ Thí nghiệm Lâm Đồng">
+      <label>ID Google Sheet *</label>
+      <input id="regSheetId" placeholder="Lấy trên thanh địa chỉ Sheet">
+      <label>ID Thư mục Drive *</label>
+      <input id="regFolderId" placeholder="Lấy trên thanh địa chỉ Drive">
+      <label>Mật khẩu quản trị *</label>
+      <input id="regAdminPass" type="password" placeholder="Tạo mật khẩu...">
+      <button class="btn green" id="btnDoRegister" onclick="doRegister()">✅ Hoàn tất đăng ký</button>
+    </div>
   </div>
 </div>
 
-<!-- APP CHÍNH -->
+<!-- APP CHÍNH (CHỈ HIỆN SAU KHI XÁC THỰC THÀNH CÔNG) -->
 <div id="appScreen" style="display:none;">
   <header>
     <div class="header-top">
@@ -117,11 +180,12 @@
     </div>
     <select id="orgSelect" onchange="changeOrg()"></select>
     
-    <div class="row" style="margin-top:5px">
+    <div class="row">
       <button class="type-btn active-ccdc" id="btnTypeCCDC" onclick="changeType('CCDC')">Công cụ dụng cụ</button>
       <button class="type-btn" id="btnTypeTSCD" onclick="changeType('TSCD')">Tài sản cố định</button>
     </div>
   </header>
+
   <nav>
     <button class="on" data-t="list">Danh sách</button>
     <button data-t="form">Thêm / Sửa</button>
@@ -129,64 +193,83 @@
   </nav>
 
   <main>
+    <!-- TAB 1: DANH SÁCH -->
     <section id="list" class="pane on">
       <div class="row" style="margin-bottom:10px;">
-        <input id="search" placeholder="🔍 Tìm kiếm..." oninput="renderList()" style="flex:2">
+        <input id="search" placeholder="🔍 Tìm tên hoặc mã..." oninput="renderList()" style="flex:2">
         <button class="btn sec" style="margin-top:0; flex:1; padding:10px;" onclick="exportToExcel()">📥 Tải Excel</button>
       </div>
       <button class="btn red admin-only" id="btnBulkDelete" style="display:none; margin-top:0; margin-bottom:10px;" onclick="bulkDelete()">Xoá mục đã chọn</button>
       <div id="listBody" class="muted">Đang tải...</div>
     </section>
 
+    <!-- TAB 2: THÊM / SỬA -->
     <section id="form" class="pane">
-      <div class="admin-only" style="margin-bottom:10px">
-        <div class="row">
-          <button class="btn purple" style="margin-top:0; padding:10px" onclick="resetForm()">➕ Thêm mới</button>
-          <div style="flex:0 0 100px">
+      <div class="admin-only">
+        <div class="action-grid-3">
+          <button type="button" class="btn purple" onclick="resetForm()">➕ Thêm mới</button>
+          <div>
             <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="display:none" onchange="importExcel(this)">
-            <button class="btn sec" style="margin-top:0; padding:10px" onclick="document.getElementById('excelFile').click()">📥 Import</button>
+            <button type="button" class="btn sec" onclick="document.getElementById('excelFile').click()">📥 Import</button>
           </div>
-          <div style="flex:0 0 100px">
-            <button class="btn sec" style="margin-top:0; padding:10px; color: #16a34a; border-color: #16a34a;" onclick="downloadTemplate()">⬇️ Tải mẫu</button>
-          </div>
+          <button type="button" class="btn sec" style="color: #16a34a; border-color: #16a34a;" onclick="downloadTemplate()">⬇️ Tải mẫu</button>
         </div>
       </div>
 
+      <!-- FORM CCDC: TÊN 1 HÀNG, MÃ 1 HÀNG, CÁC TRƯỜNG CÒN LẠI 2 CỘT -->
       <div id="formCCDC">
-        <div class="row">
-          <div style="flex:2"><label>Tên CCDC *</label><textarea id="ccdc_ten" placeholder="VD: Máy khoan"></textarea></div>
-          <div style="flex:1"><label>Mã CCDC</label><input id="ccdc_ma"></div>
-        </div>
-        <!-- Ẩn Bộ phận SD -->
-        <div class="row" style="display:none;">
-          <input id="ccdc_boPhan">
-        </div>
-        <div class="row">
-          <div><label>ĐVT</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div>
+        <label>Tên công cụ dụng cụ *</label>
+        <textarea id="ccdc_ten" rows="2" placeholder="VD: Máy khoan cầm tay Bosch..."></textarea>
+
+        <label>Mã công cụ dụng cụ</label>
+        <input id="ccdc_ma" placeholder="VD: CCDC-001">
+
+        <div class="grid-2">
+          <div><label>Đơn vị tính</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div>
           <div><label>Số lượng</label><input id="ccdc_sl" type="number" value="1"></div>
         </div>
-        <div class="row">
+
+        <div class="grid-2">
           <div><label>Đơn giá</label><input id="ccdc_dg" type="text" value="0" oninput="formatNumberInput(this)"></div>
-          <div><label>GT đã phân bổ</label><input id="ccdc_gtpb" type="text" value="0" oninput="formatNumberInput(this)"></div>
+          <div><label>Giá trị đã phân bổ</label><input id="ccdc_gtpb" type="text" value="0" oninput="formatNumberInput(this)"></div>
         </div>
-        <div class="row">
-          <div><label>GT còn lại</label><input id="ccdc_gtcl" type="text" value="0" oninput="formatNumberInput(this)"></div>
-          <div><label>Số PXK</label><input id="ccdc_pxk"></div>
+
+        <div class="grid-2">
+          <div><label>Giá trị còn lại</label><input id="ccdc_gtcl" type="text" value="0" oninput="formatNumberInput(this)"></div>
+          <div><label>Số phiếu xuất kho</label><input id="ccdc_pxk" placeholder="VD: PXK-01"></div>
         </div>
-        <div class="row">
+
+        <div class="grid-2">
           <div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div>
-          <div><label>TG phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div>
+          <div><label>Thời gian phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div>
         </div>
-        <label>Tình trạng</label><textarea id="ccdc_tinhTrang"></textarea>
+
+        <label>Tình trạng</label>
+        <textarea id="ccdc_tinhTrang" rows="2" placeholder="Ghi chú tình trạng sử dụng..."></textarea>
       </div>
 
+      <!-- FORM TSCĐ -->
       <div id="formTSCD" style="display:none">
-        <label>Tên TSCĐ và ký hiệu *</label><textarea id="tscd_ten"></textarea>
-        <div class="row"><div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div><div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div></div>
-        <div class="row"><div><label>Nguồn vốn</label><input id="tscd_nguonVon"></div><div><label>Nguyên giá</label><input id="tscd_nguyenGia" type="text" value="0" oninput="formatNumberInput(this)"></div></div>
-        <div class="row"><div><label>Năm SX</label><input id="tscd_namSX" type="number"></div><div><label>Năm đưa vào SD</label><input id="tscd_namSD" type="number"></div></div>
-        <div class="row"><div><label>Nước SX</label><input id="tscd_nuocSX"></div><div><label>Số lượng</label><input id="tscd_sl" type="number" value="1"></div></div>
-        <label>Hiện trạng tài sản</label><textarea id="tscd_hienTrang"></textarea>
+        <label>Tên TSCĐ và ký hiệu *</label>
+        <textarea id="tscd_ten" rows="2"></textarea>
+        <div class="grid-2">
+          <div><label>Số thẻ TSCĐ</label><input id="tscd_soThe"></div>
+          <div><label>Mã số TSCĐ</label><input id="tscd_maSo"></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Nguồn vốn</label><input id="tscd_nguonVon"></div>
+          <div><label>Nguyên giá</label><input id="tscd_nguyenGia" type="text" value="0" oninput="formatNumberInput(this)"></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Năm SX</label><input id="tscd_namSX" type="number"></div>
+          <div><label>Năm đưa vào SD</label><input id="tscd_namSD" type="number"></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Nước SX</label><input id="tscd_nuocSX"></div>
+          <div><label>Số lượng</label><input id="tscd_sl" type="number" value="1"></div>
+        </div>
+        <label>Hiện trạng tài sản</label>
+        <textarea id="tscd_hienTrang" rows="2"></textarea>
       </div>
 
       <label>Hình ảnh & File đính kèm (Chọn nhiều)</label>
@@ -203,6 +286,7 @@
       </div>
     </section>
 
+    <!-- TAB 3: QUÉT QR -->
     <section id="scan" class="pane">
       <div id="reader"></div>
       <div id="result"></div>
@@ -214,72 +298,117 @@
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEt5q9IZPs3uzp-ZoTLh1xfGLkngQYFKqeIYXFOnT0plZuPEihDXV4Njpu9Y1_HbtR/exec'; 
 
 let ORG_ID = '';
+let ORG_NAME = '';
 let LOAI = 'CCDC'; 
 let ADMIN_PASS = '';
 let isSuperAdmin = false;
 let isAdmin = false;
 
 let items = [], qrInstance = null, scanner = null;
-let currentFiles = []; 
-let currentFileUrls = []; 
+let currentFiles = [];     // File mới chọn từ máy (chưa upload)
+let currentFileUrls = [];  // URL file đã lưu trên Drive
 let currentEditId = '';
 let selectedIds = new Set();
+
+/* CHUẨN HÓA LINK GOOGLE DRIVE & PHÂN LOẠI ẢNH / TÀI LIỆU */
+function parseDriveFile(rawUrl) {
+  let url = String(rawUrl || '').trim();
+  if (!url) return null;
+
+  // Chuyển đổi link cũ drive.google.com/uc?id=... sang lh3 để hiển thị ảnh không bị chặn
+  let driveIdMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  let docMatch = url.match(/#doc_([a-zA-Z0-9]+)/i);
+
+  if (docMatch) {
+    return { isImg: false, viewUrl: url, imgUrl: '', ext: docMatch[1].toUpperCase(), name: 'Tài liệu.' + docMatch[1].toLowerCase() };
+  }
+
+  // Nếu là link Google Drive / lh3 thì mặc định là ảnh
+  if (url.includes('lh3.googleusercontent.com') || url.includes('drive.google.com')) {
+    let imgUrl = url;
+    if (url.includes('drive.google.com') && driveIdMatch) {
+      imgUrl = 'https://lh3.googleusercontent.com/d/' + driveIdMatch[1];
+    }
+    return { isImg: true, viewUrl: imgUrl, imgUrl: imgUrl, ext: 'IMG', name: 'Hình ảnh' };
+  }
+
+  // Link thường có đuôi ảnh
+  if (url.match(/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i)) {
+    return { isImg: true, viewUrl: url, imgUrl: url, ext: 'IMG', name: url.split('/').pop().split('?')[0] };
+  }
+
+  let ext = (url.split('.').pop().split(/[?#]/)[0] || 'FILE').substring(0, 4).toUpperCase();
+  return { isImg: false, viewUrl: url, imgUrl: '', ext: ext, name: 'Tài liệu' };
+}
 
 async function callApi(funcName, args = []) {
   const payload = { action: funcName, orgId: ORG_ID || 'ALL', type: LOAI, args: args };
   if (ADMIN_PASS) payload.token = ADMIN_PASS; 
-  try {
-    const response = await fetch(WEB_APP_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    const text = await response.text();
-    try {
-      const result = JSON.parse(text); 
-      if (result.error) throw new Error(result.error);
-      return result.data;
-    } catch (e) { throw new Error("Lỗi kết nối máy chủ."); }
-  } catch (err) { throw new Error(err.message); }
+  const response = await fetch(WEB_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const text = await response.text();
+  let result;
+  try { result = JSON.parse(text); } catch (e) { throw new Error("Lỗi phản hồi từ máy chủ."); }
+  if (result.error) throw new Error(result.error);
+  return result.data;
 }
 
 function showLogin() {
   document.getElementById('loginForm').style.display = 'block';
   document.getElementById('registerForm').style.display = 'none';
+  document.getElementById('tabLoginBtn').classList.add('active');
+  document.getElementById('tabRegisterBtn').classList.remove('active');
 }
 
 function showRegister() {
   document.getElementById('loginForm').style.display = 'none';
   document.getElementById('registerForm').style.display = 'block';
+  document.getElementById('tabRegisterBtn').classList.add('active');
+  document.getElementById('tabLoginBtn').classList.remove('active');
+}
+
+function lockToLoginScreen() {
+  isSuperAdmin = false;
+  isAdmin = false;
+  ADMIN_PASS = '';
+  ORG_ID = '';
+  items = [];
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'block';
+  showLogin();
 }
 
 async function doLogin() {
   const id = document.getElementById('loginOrgId').value.trim();
   const pass = document.getElementById('loginPass').value.trim();
-  if (!id || !pass) return alert("Nhập đủ mã đơn vị và mật khẩu!");
-  const btn = document.querySelector('#loginForm .btn.green');
+  if (!id || !pass) return alert("Vui lòng nhập đủ mã đơn vị và mật khẩu!");
+  const btn = document.getElementById('btnDoLogin');
   const oldText = btn.textContent;
   btn.textContent = 'Đang kiểm tra...'; btn.disabled = true;
   try {
     ADMIN_PASS = pass;
     ORG_ID = id;
     const res = await callApi('checkAuth');
-    if(res.role === 'super') {
+    if (res.role === 'super') {
       isSuperAdmin = true; isAdmin = false;
       localStorage.setItem('admin_pass', pass);
       localStorage.setItem('org_id', 'ALL');
-      window.history.pushState({}, '', '?donvi=admin');
       startApp();
     } else if (res.role === 'admin') {
       isAdmin = true; isSuperAdmin = false;
       localStorage.setItem('admin_pass', pass);
       localStorage.setItem('org_id', id);
-      window.history.pushState({}, '', `?donvi=${id}`);
       startApp();
+    } else {
+      throw new Error('Không có quyền truy cập!');
     }
-  } catch(err) {
-    alert('Sai mật khẩu hoặc mã đơn vị không tồn tại!');
+  } catch (err) {
+    alert(err.message || 'Sai mật khẩu hoặc mã đơn vị không tồn tại!');
     ADMIN_PASS = '';
+  } finally {
     btn.textContent = oldText; btn.disabled = false;
   }
 }
@@ -295,33 +424,36 @@ async function doRegister() {
     phone: document.getElementById('regPhone').value.trim()
   };
   if (!form.inviteCode) return alert("Chưa nhập mã mời!");
-  if (!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass) return alert("Vui lòng nhập đầy đủ thông tin!");
+  if (!form.orgId || !form.orgName || !form.sheetId || !form.folderId || !form.adminPass) {
+    return alert("Vui lòng nhập đầy đủ các trường có dấu (*)!");
+  }
 
-  const btn = document.querySelector('#registerForm .btn.green');
+  const btn = document.getElementById('btnDoRegister');
   const oldText = btn.textContent;
   btn.textContent = 'Đang xử lý...'; btn.disabled = true;
   try {
+    ADMIN_PASS = '';
     await callApi('registerOrg', [form]);
     alert("Đăng ký thành công! Hãy đăng nhập bằng mã đơn vị vừa tạo.");
     showLogin();
     document.getElementById('loginOrgId').value = form.orgId;
     document.getElementById('loginPass').value = form.adminPass;
-  } catch(err) {
+  } catch (err) {
     alert("Lỗi đăng ký: " + err.message);
   } finally {
-    btn.textContent = oldText; 
-    btn.disabled = false;
+    btn.textContent = oldText; btn.disabled = false;
   }
 }
 
 async function startApp() {
+  if (!isAdmin && !isSuperAdmin) return lockToLoginScreen();
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('appScreen').style.display = 'block';
   
   if (isSuperAdmin) {
     document.getElementById('btnLogin').textContent = 'Đăng xuất Admin';
     document.getElementById('orgSelect').style.display = 'block';
-    document.getElementById('appTitle').textContent = '👑 Administator';
+    document.getElementById('appTitle').textContent = '👑 Administrator';
     ORG_ID = 'ALL';
     await loadOrgList();
   } else {
@@ -340,15 +472,19 @@ async function startApp() {
 function backToLogin() {
   localStorage.removeItem('admin_pass');
   localStorage.removeItem('org_id');
-  window.location.href = window.location.pathname;
+  stopScan();
+  lockToLoginScreen();
 }
 
 async function loadOrgTitle() {
   if (!ORG_ID || ORG_ID === 'ALL') { document.getElementById('appTitle').textContent = '📦 Quản lý'; return; }
   try {
-    const tenDonVi = await callApi('getOrgInfo');
-    document.getElementById('appTitle').textContent = '📦 ' + tenDonVi;
-  } catch(e) { document.getElementById('appTitle').textContent = '📦 ' + ORG_ID; }
+    ORG_NAME = await callApi('getOrgInfo');
+    document.getElementById('appTitle').textContent = '📦 ' + ORG_NAME;
+  } catch (e) {
+    ORG_NAME = ORG_ID;
+    document.getElementById('appTitle').textContent = '📦 ' + ORG_ID;
+  }
 }
 
 async function loadOrgList() {
@@ -358,7 +494,7 @@ async function loadOrgList() {
     sel.innerHTML = `<option value="ALL">🌐 Tất cả đơn vị</option>` + orgs.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
     sel.value = ORG_ID || 'ALL';
     ORG_ID = sel.value;
-  } catch(e) { alert('Lỗi tải danh sách: ' + e.message); }
+  } catch (e) { alert('Lỗi tải danh sách đơn vị: ' + e.message); }
 }
 
 function changeType(type) {
@@ -389,12 +525,12 @@ function formatNumberInput(input) {
   input.value = val ? Number(val).toLocaleString('vi-VN') : '0';
 }
 function parseNumber(str) { return Number(String(str).replace(/\./g, '')) || 0; }
-function formatMoney(val) { return Number(val).toLocaleString('vi-VN'); }
+function formatMoney(val) { return Number(val || 0).toLocaleString('vi-VN'); }
 
-document.querySelectorAll('nav button').forEach(b=>{
-  b.onclick = ()=>{
-    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
-    document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('.pane').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     document.getElementById(b.dataset.t).classList.add('on');
     if (b.dataset.t === 'list') loadList();
@@ -404,12 +540,56 @@ document.querySelectorAll('nav button').forEach(b=>{
   };
 });
 
-function showMsg(txt, ok=true){
+function showMsg(txt, ok = true) {
   const el = document.getElementById('msg');
-  if(!el) return alert(txt);
+  if (!el) return alert(txt);
   el.className = ok ? 'ok' : 'err';
   el.textContent = txt;
-  if(ok) setTimeout(()=>{el.textContent='';el.className='';}, 4000);
+  if (ok) setTimeout(() => { el.textContent = ''; el.className = ''; }, 4000);
+}
+
+/* RENDER DANH SÁCH FILE PREVIEW TRONG FORM (CÓ NÚT XOÁ) */
+function renderFilePreviews() {
+  const container = document.getElementById('filePreviewList');
+  container.innerHTML = '';
+
+  // 1. File đã có trên Drive
+  currentFileUrls.forEach((rawUrl, idx) => {
+    const info = parseDriveFile(rawUrl);
+    if (!info) return;
+    const div = document.createElement('div');
+    div.className = 'file-item-img';
+    const delBtn = `<button type="button" class="btn-del-file" title="Xoá file này" onclick="removeExistingFile(${idx})">×</button>`;
+    if (info.isImg) {
+      div.innerHTML = `${delBtn}<a href="${info.viewUrl}" target="_blank"><img src="${info.imgUrl}" referrerpolicy="no-referrer"></a><span class="file-name">Ảnh ${idx + 1}</span>`;
+    } else {
+      div.innerHTML = `${delBtn}<a href="${info.viewUrl}" target="_blank" class="file-item-doc"><span>📄</span><div>${info.ext}</div></a><span class="file-name">${info.name}</span>`;
+    }
+    container.appendChild(div);
+  });
+
+  // 2. File mới chọn từ thiết bị
+  currentFiles.forEach((f, idx) => {
+    const div = document.createElement('div');
+    div.className = 'file-item-img';
+    const delBtn = `<button type="button" class="btn-del-file" title="Bỏ chọn" onclick="removeNewFile(${idx})">×</button>`;
+    if (f.base64.startsWith('data:image')) {
+      div.innerHTML = `${delBtn}<img src="${f.base64}"><span class="file-name">${f.name}</span>`;
+    } else {
+      const ext = f.name.split('.').pop().toUpperCase();
+      div.innerHTML = `${delBtn}<div class="file-item-doc"><span>📄</span><div>${ext}</div></div><span class="file-name">${f.name}</span>`;
+    }
+    container.appendChild(div);
+  });
+}
+
+function removeExistingFile(idx) {
+  currentFileUrls.splice(idx, 1);
+  renderFilePreviews();
+}
+function removeNewFile(idx) {
+  currentFiles.splice(idx, 1);
+  renderFilePreviews();
 }
 
 function handleFileSelect(input) {
@@ -419,46 +599,38 @@ function handleFileSelect(input) {
     const reader = new FileReader();
     reader.onload = function(e) {
       let dataUrl = e.target.result;
-      if(file.type.startsWith('image/')) {
+      if (file.type.startsWith('image/')) {
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800;
-          const scaleSize = MAX_WIDTH / img.width;
-          canvas.width = MAX_WIDTH;
+          const MAX_WIDTH = 900;
+          const scaleSize = Math.min(1, MAX_WIDTH / img.width);
+          canvas.width = img.width * scaleSize;
           canvas.height = img.height * scaleSize;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-          addToPreview(dataUrl, file.name);
+          dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+          currentFiles.push({ base64: dataUrl, name: file.name });
+          renderFilePreviews();
         };
         img.src = dataUrl;
-      } else { addToPreview(dataUrl, file.name); }
+      } else {
+        currentFiles.push({ base64: dataUrl, name: file.name });
+        renderFilePreviews();
+      }
     };
     reader.readAsDataURL(file);
   }
   input.value = ''; 
 }
 
-function addToPreview(base64, fileName) {
-  currentFiles.push({ base64: base64, name: fileName });
-  const div = document.createElement('div');
-  div.className = 'file-item-img';
-  if (base64.startsWith('data:image')) {
-    div.innerHTML = `<img src="${base64}"><span class="file-name">${fileName}</span>`;
-  } else {
-    const ext = fileName.split('.').pop().toUpperCase();
-    div.innerHTML = `<a href="${base64}" download="${fileName}" class="file-item-doc"><span>📄</span><div>${ext}</div></a><span class="file-name">${fileName}</span>`;
+async function saveItem(isUpdate) {
+  if (ORG_ID === 'ALL' && !isUpdate) {
+    return showMsg('Vui lòng chọn 1 đơn vị cụ thể ở trên đầu trước khi thêm mới!', false);
   }
-  document.getElementById('filePreviewList').appendChild(div);
-}
 
-async function saveItem(isUpdate){
   let d = {};
-  // Tự động gán Bộ phận SD = Mã Đơn Vị (D1 -> TNLĐ)
-  let defaultBoPhan = ORG_ID.toUpperCase();
-  if (ORG_ID === 'D1') defaultBoPhan = 'TNLĐ'; 
-  d.boPhan = defaultBoPhan;
+  d.boPhan = ORG_NAME || ORG_ID.toUpperCase();
 
   if (LOAI === 'CCDC') {
     d.ten = document.getElementById('ccdc_ten').value.trim();
@@ -485,84 +657,99 @@ async function saveItem(isUpdate){
     d.hienTrang = document.getElementById('tscd_hienTrang').value.trim();
   }
   
-  if(!d.ten) return showMsg('Nhập Tên!', false);
-  showMsg('Đang xử lý...');
+  if (!d.ten) return showMsg('Vui lòng nhập Tên thiết bị!', false);
+  showMsg('Đang lưu dữ liệu...');
   document.getElementById('btnSave').disabled = true;
   document.getElementById('btnUpdate').disabled = true;
 
   try {
     let recordId = currentEditId;
+    const targetOrgForItem = recordId ? recordId.split('-')[0] : ORG_ID;
 
-    // BƯỚC 1: Lưu thông tin (nếu thêm mới) để lấy ID
+    // BƯỚC 1: Tạo mới để lấy ID
     if (!isUpdate) {
-      d.files = '';
+      d.files = currentFileUrls.join(',');
       const res = await callApi('addItem', [d]);
       recordId = res.id;
       currentEditId = recordId;
+      // Chuyển sang chế độ Cập nhật ngay để tránh tạo trùng nếu bước upload ảnh bị rớt mạng
+      document.getElementById('btnSave').style.display = 'none';
+      document.getElementById('btnUpdate').style.display = 'block';
     }
 
-    // BƯỚC 2: Upload file mới (dùng recordId để đặt tên)
+    // BƯỚC 2: Upload file mới nếu có
     let fileUrls = [...currentFileUrls];
     if (currentFiles.length > 0) {
-      showMsg(`Đang upload ${currentFiles.length} file...`);
+      showMsg(`Đang tải lên ${currentFiles.length} file...`);
       const uploadPromises = currentFiles.map(fileObj => 
-        // Tham số thứ 3 (recordId) sẽ được dùng làm tiền tố tên file
-        callApi('uploadFile', [fileObj.base64, fileObj.name, recordId]) 
+        callApi('uploadFile', [fileObj.base64, fileObj.name, recordId, targetOrgForItem]) 
       );
       const newUrls = await Promise.all(uploadPromises);
       fileUrls = fileUrls.concat(newUrls);
+      currentFileUrls = fileUrls;
+      currentFiles = [];
+      renderFilePreviews();
     }
 
-    // BƯỚC 3: Cập nhật lại link file vào Sheet
+    // BƯỚC 3: Cập nhật đầy đủ thông tin + link file
     d.id = recordId;
     d.files = fileUrls.join(',');
     await callApi('updateItem', [d]);
 
-    showMsg(isUpdate ? '✅ Đã cập nhật!' : '✅ Đã lưu mới!');
-    if(!isUpdate) showQR(recordId);
+    showMsg(isUpdate ? '✅ Đã cập nhật thành công!' : '✅ Đã lưu mới thành công!');
+    if (!isUpdate) showQR(recordId);
     
     document.getElementById('btnSave').disabled = false;
     document.getElementById('btnUpdate').disabled = false;
-    if(isUpdate) document.querySelector('nav button[data-t="list"]').click();
-  } catch(e) {
+    if (isUpdate) document.querySelector('nav button[data-t="list"]').click();
+  } catch (e) {
     showMsg('❌ ' + e.message, false);
     document.getElementById('btnSave').disabled = false;
     document.getElementById('btnUpdate').disabled = false;
   }
 }
 
-function showQR(id){
+function showQR(id) {
   const wrap = document.getElementById('qrwrap');
   wrap.style.display = 'block';
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
   const baseUrl = window.location.href.split('?')[0].replace('index.html', ''); 
-  const publicLink = `${baseUrl}info.html?donvi=${ORG_ID}&id=${id}`;
+  const publicLink = `${baseUrl}info.html?id=${id}`;
   qrInstance = new QRCode(box, { text: publicLink, width: 220, height: 220 });
   const linkText = document.createElement('div');
-  linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:5px; word-break:break-all;";
+  linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:8px; word-break:break-all;";
   linkText.innerText = publicLink;
   box.appendChild(linkText);
 }
 
-function resetForm(){
-  document.querySelectorAll('#form input, #form textarea').forEach(el=>el.value='');
-  if(LOAI === 'CCDC') {
-    document.getElementById('ccdc_sl').value = 1; document.getElementById('ccdc_dg').value = '0';
-    document.getElementById('ccdc_gtpb').value = '0'; document.getElementById('ccdc_gtcl').value = '0';
+function resetForm() {
+  document.querySelectorAll('#form input, #form textarea').forEach(el => el.value = '');
+  if (LOAI === 'CCDC') {
+    document.getElementById('ccdc_sl').value = 1;
+    document.getElementById('ccdc_dg').value = '0';
+    document.getElementById('ccdc_gtpb').value = '0';
+    document.getElementById('ccdc_gtcl').value = '0';
     document.getElementById('ccdc_tgpb').value = '0';
   } else {
-    document.getElementById('tscd_sl').value = 1; document.getElementById('tscd_nguyenGia').value = '0';
+    document.getElementById('tscd_sl').value = 1;
+    document.getElementById('tscd_nguyenGia').value = '0';
   }
   document.getElementById('btnSave').style.display = (isAdmin || isSuperAdmin) ? 'block' : 'none';
   document.getElementById('btnUpdate').style.display = 'none';
   document.getElementById('btnDelete').style.display = 'none';
   document.getElementById('msg').textContent = '';
+  document.getElementById('msg').className = '';
   document.getElementById('qrwrap').style.display = 'none';
   document.getElementById('filePreviewList').innerHTML = '';
   currentFiles = [];
   currentFileUrls = [];
   currentEditId = ''; 
+}
+
+function editItemById(id) {
+  const item = items.find(x => String(x['ID']) === String(id));
+  if (item) fillForm(item);
 }
 
 function fillForm(item) {
@@ -592,78 +779,69 @@ function fillForm(item) {
     document.getElementById('tscd_sl').value = item['Số lượng'] || 0;
     document.getElementById('tscd_hienTrang').value = item['Hiện trạng tài sản'] || '';
   }
+
   const fileField = item['Hình ảnh & File'] || '';
-  if (fileField) {
-    currentFileUrls = fileField.split(',').filter(u => u);
-    currentFileUrls.forEach(url => {
-      const div = document.createElement('div'); div.className = 'file-item-img';
-      const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-      let fileName = url.split('/').pop().split('?')[0]; 
-      if(fileName.length > 20) fileName = fileName.substring(0,15) + '...';
-      
-      if (isImg) div.innerHTML = `<img src="${url}" referrerpolicy="no-referrer"><a href="${url}" target="_blank">Xem ảnh</a>`;
-      else {
-        const ext = url.split('.').pop().substring(0,3).toUpperCase();
-        div.innerHTML = `<a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a>`;
-      }
-      document.getElementById('filePreviewList').appendChild(div);
-    });
-  }
-  if(isAdmin || isSuperAdmin) {
+  currentFileUrls = fileField ? fileField.split(',').map(u => u.trim()).filter(u => u) : [];
+  renderFilePreviews();
+
+  if (isAdmin || isSuperAdmin) {
     document.getElementById('btnSave').style.display = 'none';
     document.getElementById('btnUpdate').style.display = 'block';
     document.getElementById('btnDelete').style.display = 'block';
   }
   document.querySelector('nav button[data-t="form"]').click();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   showMsg('Đang sửa: ' + (item['Tên công cụ dụng cụ'] || item['Tên TSCĐ và ký hiệu']));
 }
 
 async function deleteCurrent() {
-  if(!currentEditId) return;
-  if(!confirm('Xoá mục này? Không thể hoàn tác!')) return;
+  if (!currentEditId) return;
+  if (!confirm('Xoá mục này? Không thể hoàn tác!')) return;
   try {
     await callApi('deleteItems', [[currentEditId]]);
     showMsg('✅ Đã xoá!'); resetForm();
     document.querySelector('nav button[data-t="list"]').click();
-  } catch(e) { showMsg('❌ Lỗi: ' + e.message, false); }
+  } catch (e) { showMsg('❌ Lỗi: ' + e.message, false); }
 }
 
 async function bulkDelete() {
-  if(selectedIds.size === 0) return alert('Chưa chọn mục nào!');
-  if(!confirm(`Xoá ${selectedIds.size} mục đã chọn?`)) return;
+  if (selectedIds.size === 0) return alert('Chưa chọn mục nào!');
+  if (!confirm(`Xoá ${selectedIds.size} mục đã chọn?`)) return;
   try {
     const res = await callApi('deleteItems', [Array.from(selectedIds)]);
     showMsg(`✅ Đã xoá ${res.count} mục!`); selectedIds.clear(); loadList();
-  } catch(e) { alert('Lỗi: ' + e.message); }
+  } catch (e) { alert('Lỗi: ' + e.message); }
 }
 
-function startScan(){
+function startScan() {
   if (scanner) return;
   scanner = new Html5Qrcode("reader");
   scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
-    txt => { stopScan(); lookup(txt); }, ()=>{}
+    txt => { stopScan(); lookup(txt); }, () => {}
   ).catch(e => { console.log('Camera error:', e); });
 }
-function stopScan(){
-  if (scanner) { scanner.stop().then(()=>scanner.clear()).catch(()=>{}); scanner = null; }
+function stopScan() {
+  if (scanner) { scanner.stop().then(() => scanner.clear()).catch(() => {}); scanner = null; }
 }
 
-async function lookup(scannedText){
+async function lookup(scannedText) {
   const box = document.getElementById('result');
-  if(!scannedText) return;
-  if(ORG_ID === 'ALL') { box.innerHTML = '<div class="err">Vui lòng chọn 1 đơn vị cụ thể!</div>'; return; }
-  let id = scannedText;
+  if (!scannedText) return;
+  let id = scannedText.trim();
   if (scannedText.includes('?id=')) {
     const urlParams = new URLSearchParams(scannedText.split('?')[1]);
     id = urlParams.get('id');
   }
-  box.innerHTML = '<div class="muted">Đang tra...</div>';
+  box.innerHTML = '<div class="muted">Đang tra cứu...</div>';
   
   try {
     const item = await callApi('findItem', [id]); 
-    if(!item){ box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
+    if (!item) { box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
+    // Đưa vào mảng items tạm để nút Sửa hoạt động ngay
+    if (!items.find(x => x['ID'] === item['ID'])) items.push(item);
+
     let html = '<div class="card">';
-    if(LOAI === 'CCDC') {
+    if (LOAI === 'CCDC') {
       html += `<div class="kv"><b>Tên CCDC</b><span class="val">${item['Tên công cụ dụng cụ']}</span></div>`;
       html += `<div class="kv"><b>Bộ phận SD</b><span class="val">${item['Bộ phận sử dụng']||'---'}</span></div>`;
       html += `<div class="kv"><b>Số lượng</b><span class="val">${item['Số lượng']} ${item['ĐVT']||''}</span></div>`;
@@ -678,86 +856,86 @@ async function lookup(scannedText){
       html += `<div class="kv"><b>Hiện trạng</b><span class="val">${item['Hiện trạng tài sản']||'---'}</span></div>`;
     }
     html += buildFileListHTML(item['Hình ảnh & File']);
-    if(isAdmin || isSuperAdmin) {
-      const itemJson = encodeURIComponent(JSON.stringify(item));
-      html += `<button class="btn warning" style="margin-top:10px" onclick="fillForm(JSON.parse(decodeURIComponent('${itemJson}')))">✏️ Sửa thông tin</button>`;
+    if (isAdmin || isSuperAdmin) {
+      html += `<button class="btn warning" style="margin-top:12px" onclick="editItemById('${item['ID']}')">✏️ Sửa thông tin</button>`;
     }
     html += '</div>';
     box.innerHTML = html;
-  } catch(e) { box.innerHTML = '<div class="err">' + e.message + '</div>'; }
+  } catch (e) { box.innerHTML = '<div class="err">' + e.message + '</div>'; }
 }
 
 function buildFileListHTML(fileField) {
   if (!fileField) return '';
-  let html = `<div style="margin-top:10px" class="file-list">`;
-  fileField.split(',').filter(u=>u).forEach(url => {
-    const isImg = url.match(/\.(jpg|jpeg|png)$/i) || url.includes('image');
-    let fileName = url.split('/').pop().split('?')[0];
-    if(fileName.length > 15) fileName = fileName.substring(0,12) + '...';
+  const urls = fileField.split(',').map(u => u.trim()).filter(u => u);
+  if (!urls.length) return '';
 
-    if (isImg) html += `<div class="file-item-img"><a href="${url}" target="_blank"><img src="${url}" referrerpolicy="no-referrer"><div class="file-name">${fileName}</div></a></div>`;
-    else {
-      const ext = url.split('.').pop().substring(0,3).toUpperCase();
-      html += `<div class="file-item-img"><a href="${url}" target="_blank" class="file-item-doc"><span>📄</span><div>${ext}</div></a><div class="file-name">${fileName}</div></div>`;
+  let html = `<div style="margin-top:10px" class="file-list">`;
+  urls.forEach((rawUrl, idx) => {
+    const info = parseDriveFile(rawUrl);
+    if (!info) return;
+    if (info.isImg) {
+      html += `<div class="file-item-img"><a href="${info.viewUrl}" target="_blank"><img src="${info.imgUrl}" referrerpolicy="no-referrer"><div class="file-name">Ảnh ${idx + 1}</div></a></div>`;
+    } else {
+      html += `<div class="file-item-img"><a href="${info.viewUrl}" target="_blank" class="file-item-doc"><span>📄</span><div>${info.ext}</div></a><div class="file-name">${info.name}</div></div>`;
     }
   });
   html += `</div>`;
   return html;
 }
 
-async function loadList(){
+async function loadList() {
+  if (!isAdmin && !isSuperAdmin) return lockToLoginScreen();
   const body = document.getElementById('listBody');
-  if (ORG_ID === 'ALL' && !isSuperAdmin) {
-    body.innerHTML = '<div class="muted">Vui lòng chọn đơn vị hoặc đăng nhập Sếp.</div>'; return;
-  }
-  body.innerHTML = '<div class="muted">Đang tải...</div>';
+  body.innerHTML = '<div class="muted">Đang tải dữ liệu...</div>';
   try {
     const funcName = (ORG_ID === 'ALL') ? 'listAllItems' : 'listItems';
     items = await callApi(funcName);
     renderList();
-  } catch(e) { body.innerHTML = '<div class="err">Lỗi: ' + e.message + '</div>'; }
+  } catch (e) {
+    body.innerHTML = '<div class="err">Lỗi: ' + e.message + '</div>';
+  }
 }
 
-function renderList(){
+function renderList() {
   const q = (document.getElementById('search').value || '').toLowerCase();
   const body = document.getElementById('listBody');
   if (!items || items.length === 0) { body.innerHTML = '<div class="muted">Không có dữ liệu</div>'; return; }
   const filt = items.filter(i => {
     const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
-    return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
+    return String(ten || '').toLowerCase().includes(q) || String(ma || '').toLowerCase().includes(q);
   });
-  if(!filt.length){ body.innerHTML = '<div class="muted">Không tìm thấy kết quả</div>'; return; }
+  if (!filt.length) { body.innerHTML = '<div class="muted">Không tìm thấy kết quả</div>'; return; }
   document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0 && ORG_ID !== 'ALL') ? 'block' : 'none';
 
-  body.innerHTML = '<div class="card" style="padding: 0 14px;">' + filt.map(i=>{
+  body.innerHTML = '<div class="card" style="padding: 0 14px;">' + filt.map(i => {
     let title = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     let code = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
     
-    let titleColor = '#111'; // Mặc định đen
+    let titleColor = '#111';
     if (LOAI === 'CCDC') {
       const valLeft = Number(i['Giá trị còn lại']) || 0;
-      if (valLeft > 0) titleColor = '#0ea5e9'; // Xanh biển
+      if (valLeft > 0) titleColor = '#0ea5e9';
     } else {
-      titleColor = '#ea580c'; // TSCĐ mặc định màu cam
+      titleColor = '#ea580c';
     }
 
     let detailHtml = '';
-    if(LOAI === 'CCDC') {
-      detailHtml += `<div class="kv"><b>Ngày xuất kho</b><span class="val">${i['Ngày xuất kho']||'---'}</span></div>`;
+    if (LOAI === 'CCDC') {
+      detailHtml += `<div class="kv"><b>Mã CCDC</b><span class="val">${i['Mã CCDC'] || '---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Ngày xuất kho</b><span class="val">${i['Ngày xuất kho'] || '---'}</span></div>`;
       detailHtml += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(i['Đơn giá'])} đ</span></div>`;
       detailHtml += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(i['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(i['Giá trị còn lại'])} đ</span></div>`;
-      detailHtml += `<div class="kv"><b>Tình trạng</b><span class="val">${i['Tình trạng']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Tình trạng</b><span class="val">${i['Tình trạng'] || '---'}</span></div>`;
     } else {
-      detailHtml += `<div class="kv"><b>Số thẻ</b><span class="val">${i['Số thẻ TSCĐ']||'---'}</span></div>`;
-      detailHtml += `<div class="kv"><b>Mã số</b><span class="val">${i['Mã số TSCĐ']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Số thẻ</b><span class="val">${i['Số thẻ TSCĐ'] || '---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Mã số</b><span class="val">${i['Mã số TSCĐ'] || '---'}</span></div>`;
       detailHtml += `<div class="kv"><b>Nguyên giá</b><span class="val">${formatMoney(i['Nguyên giá'])} đ</span></div>`;
-      detailHtml += `<div class="kv"><b>Hiện trạng</b><span class="val">${i['Hiện trạng tài sản']||'---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Hiện trạng</b><span class="val">${i['Hiện trạng tài sản'] || '---'}</span></div>`;
     }
     detailHtml += buildFileListHTML(i['Hình ảnh & File']);
-    if(isAdmin || isSuperAdmin) {
-      const itemJson = encodeURIComponent(JSON.stringify(i));
-      detailHtml += `<button class="btn warning" style="margin-top:10px" onclick="event.stopPropagation(); fillForm(JSON.parse(decodeURIComponent('${itemJson}')))">✏️ Sửa thông tin</button>`;
+    if (isAdmin || isSuperAdmin) {
+      detailHtml += `<button class="btn warning" style="margin-top:12px" onclick="event.stopPropagation(); editItemById('${i['ID']}')">✏️ Sửa thông tin</button>`;
     }
     return `
     <div class="list-item">
@@ -771,7 +949,7 @@ function renderList(){
           ${code ? `<div class="code">Mã: ${code}</div>` : ''}
         </div>
         <div class="right-area">
-          SL: ${i['Số lượng']} ${LOAI === 'CCDC' ? (i['ĐVT']||'') : ''}
+          SL: ${i['Số lượng']} ${LOAI === 'CCDC' ? (i['ĐVT'] || '') : ''}
           <span style="font-size:10px; margin-left:5px;">▼</span>
         </div>
       </div>
@@ -794,7 +972,7 @@ function toggleDetail(headerElement) {
 }
 
 function toggleSelect(id, checked) {
-  if(checked) selectedIds.add(id); else selectedIds.delete(id);
+  if (checked) selectedIds.add(id); else selectedIds.delete(id);
   document.getElementById('btnBulkDelete').style.display = ((isAdmin || isSuperAdmin) && selectedIds.size > 0) ? 'block' : 'none';
   document.getElementById('btnBulkDelete').textContent = `Xoá ${selectedIds.size} mục đã chọn`;
 }
@@ -805,7 +983,7 @@ function exportToExcel() {
   const filt = items.filter(i => {
     const ten = LOAI === 'CCDC' ? i['Tên công cụ dụng cụ'] : i['Tên TSCĐ và ký hiệu'];
     const ma = LOAI === 'CCDC' ? i['Mã CCDC'] : i['Mã số TSCĐ'];
-    return String(ten||'').toLowerCase().includes(q) || String(ma||'').toLowerCase().includes(q);
+    return String(ten || '').toLowerCase().includes(q) || String(ma || '').toLowerCase().includes(q);
   });
   if (!filt.length) return alert('Không có dữ liệu phù hợp để tải!');
   let exportData = [];
@@ -842,32 +1020,33 @@ function downloadTemplate() {
 }
 
 function importExcel(input) {
+  if (ORG_ID === 'ALL') return alert('Vui lòng chọn 1 đơn vị cụ thể trước khi Import!');
   const file = input.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = async function(e) {
     try {
       const data = new Uint8Array(e.target.result);
-      const workbook = XLSX.read(data, {type: 'array'});
-      const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header: 1});
+      const workbook = XLSX.read(data, { type: 'array' });
+      const json = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
       if (json.length < 2) throw new Error("File không có dữ liệu!");
       const rowsToInsert = [];
-      for(let i = 1; i < json.length; i++) {
+      for (let i = 1; i < json.length; i++) {
         const row = json[i];
-        if(!row[0]) continue;
+        if (!row[0]) continue;
         if (LOAI === 'CCDC') {
           let dateStr = '';
           if (row[10]) dateStr = (row[10] instanceof Date) ? row[10].toISOString().split('T')[0] : String(row[10]);
-          rowsToInsert.push({ ten: row[0], ma: row[1]||'', boPhan: row[2]||'', dvt: row[3]||'', soLuong: row[4]||0, donGia: row[5]||0, giaTriPhanBo: row[7]||0, giaTriConLai: row[8]||0, soPXK: row[9]||'', ngayXuat: dateStr, thoiGianPhanBo: row[11]||0, tinhTrang: row[12]||'' });
+          rowsToInsert.push({ ten: row[0], ma: row[1] || '', boPhan: row[2] || ORG_NAME, dvt: row[3] || '', soLuong: row[4] || 0, donGia: row[5] || 0, giaTriPhanBo: row[7] || 0, giaTriConLai: row[8] || 0, soPXK: row[9] || '', ngayXuat: dateStr, thoiGianPhanBo: row[11] || 0, tinhTrang: row[12] || '' });
         } else {
-          rowsToInsert.push({ ten: row[0], soThe: row[1]||'', maSo: row[2]||'', nguonVon: row[3]||'', namSX: row[4]||'', namSD: row[5]||'', nuocSX: row[6]||'', nguyenGia: row[7]||0, soLuong: row[8]||0, hienTrang: row[9]||'' });
+          rowsToInsert.push({ ten: row[0], soThe: row[1] || '', maSo: row[2] || '', nguonVon: row[3] || '', namSX: row[4] || '', namSD: row[5] || '', nuocSX: row[6] || '', nguyenGia: row[7] || 0, soLuong: row[8] || 0, hienTrang: row[9] || '' });
         }
       }
       showMsg('Đang import...');
       const res = await callApi('addBulkItems', [rowsToInsert]);
       showMsg('✅ Đã import ' + res.count + ' mục!');
       input.value = '';
-    } catch(err) { showMsg('❌ Lỗi: ' + err.message, false); }
+    } catch (err) { showMsg('❌ Lỗi: ' + err.message, false); }
   };
   reader.readAsArrayBuffer(file);
 }
@@ -879,18 +1058,16 @@ window.onload = () => {
     ORG_ID = savedOrg;
     ADMIN_PASS = savedPass;
     callApi('checkAuth').then(res => {
-      if (res.role === 'super') { isSuperAdmin = true; }
-      else if (res.role === 'admin') { isAdmin = true; }
-      startApp();
-    }).catch(e => {
+      if (res.role === 'super') { isSuperAdmin = true; startApp(); }
+      else if (res.role === 'admin') { isAdmin = true; startApp(); }
+      else lockToLoginScreen();
+    }).catch(() => {
       localStorage.removeItem('admin_pass');
       localStorage.removeItem('org_id');
-      document.getElementById('loginScreen').style.display = 'block';
-      showLogin();
+      lockToLoginScreen();
     });
   } else {
-    document.getElementById('loginScreen').style.display = 'block';
-    showLogin();
+    lockToLoginScreen();
   }
 };
 </script>

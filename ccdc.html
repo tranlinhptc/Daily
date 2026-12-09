@@ -270,7 +270,13 @@
         </div>
 
         <div class="grid-2">
-          <div><label>Ngày xuất kho</label><input id="ccdc_ngay" type="date"></div>
+<div>
+  <label>Ngày xuất kho</label>
+  <div style="position:relative;">
+    <input id="ccdc_ngay_view" type="text" readonly placeholder="dd/mm/yyyy">
+    <input id="ccdc_ngay" type="date" oninput="syncNgayXuatDisplay()" onchange="syncNgayXuatDisplay()" onclick="try{this.showPicker()}catch(e){}" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; z-index:2;">
+  </div>
+</div>
           <div><label>Thời gian phân bổ (tháng)</label><input id="ccdc_tgpb" type="number" value="0"></div>
         </div>
 
@@ -624,7 +630,15 @@ document.querySelectorAll('nav button').forEach(b => {
     }
   };
 });
-
+ 
+function syncNgayXuatDisplay() {
+  const raw = document.getElementById('ccdc_ngay').value; // dạng 2024-11-14
+  const view = document.getElementById('ccdc_ngay_view');
+  if (!view) return;
+  if (!raw) { view.value = ''; return; }
+  const p = raw.split('-');
+  view.value = (p.length === 3) ? `${p[2]}/${p[1]}/${p[0]}` : raw;
+}
 function showMsg(txt, ok = true) {
   const el = document.getElementById('msg');
   if (!el) return alert(txt);
@@ -838,6 +852,7 @@ function fillForm(item) {
     document.getElementById('ccdc_gtcl').value = formatMoney(item['Giá trị còn lại']);
     document.getElementById('ccdc_pxk').value = item['Số PXK'] || '';
     document.getElementById('ccdc_ngay').value = item['Ngày xuất kho'] || '';
+   syncNgayXuatDisplay();
     document.getElementById('ccdc_tgpb').value = item['Thời gian phân bổ (tháng)'] || 0;
     document.getElementById('ccdc_tinhTrang').value = item['Tình trạng'] || '';
   } else {

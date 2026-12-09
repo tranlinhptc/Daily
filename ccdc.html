@@ -1245,7 +1245,7 @@ function exportToExcel() {
   if (LOAI === 'CCDC') {
     exportData.push(['ID', 'STT', 'Tên công cụ dụng cụ', 'Mã CCDC', 'Bộ phận sử dụng', 'ĐVT', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Giá trị đã phân bổ', 'Giá trị còn lại', 'Số PXK', 'Ngày xuất kho', 'Thời gian phân bổ', 'Tình trạng', 'Hình ảnh & File']);
     filt.forEach(i => {
-      exportData.push([i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], i['Số PXK'], i['Ngày xuất kho'], i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']]);
+      exportData.push([i['ID'], i['STT'], i['Tên công cụ dụng cụ'], i['Mã CCDC'], i['Bộ phận sử dụng'], i['ĐVT'], i['Số lượng'], i['Đơn giá'], i['Thành tiền'], i['Giá trị đã phân bổ vào chi phí'], i['Giá trị còn lại'], i['Số PXK'], formatDateVN(i['Ngày xuất kho']), i['Thời gian phân bổ (tháng)'], i['Tình trạng'], i['Hình ảnh & File']]);
     });
   } else {
     exportData.push(['ID', 'STT', 'Tên TSCĐ và ký hiệu', 'Số thẻ TSCĐ', 'Mã số TSCĐ', 'Nguồn vốn', 'Năm sản xuất', 'Năm đưa vào sử dụng', 'Nước sản xuất', 'Nguyên giá', 'Số lượng', 'Hiện trạng tài sản', 'Hình ảnh & File']);

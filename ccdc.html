@@ -802,8 +802,11 @@ function showQR(id) {
   wrap.style.display = 'block';
   const box = document.getElementById('qrbox');
   box.innerHTML = '';
-  const baseUrl = window.location.href.split('?')[0].replace('index.html', ''); 
-  const publicLink = `${baseUrl}info.html?id=${id}`;
+
+  const targetUrl = new URL('info.html', window.location.href);
+  targetUrl.searchParams.set('id', id);
+  const publicLink = targetUrl.href;
+
   qrInstance = new QRCode(box, { text: publicLink, width: 220, height: 220 });
   const linkText = document.createElement('div');
   linkText.style = "font-size:12px; color:#64748b; text-align:center; margin-top:8px; word-break:break-all;";

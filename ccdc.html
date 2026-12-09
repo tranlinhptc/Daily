@@ -613,7 +613,12 @@ function formatNumberInput(input) {
 }
 function parseNumber(str) { return Number(String(str).replace(/\./g, '')) || 0; }
 function formatMoney(val) { return Number(val || 0).toLocaleString('vi-VN'); }
-
+function formatDateVN(val) {
+  if (!val) return '---';
+  const str = String(val).split('T')[0].trim();
+  const p = str.split('-');
+  return (p.length === 3) ? `${p[2]}/${p[1]}/${p[0]}` : str;
+}
 document.querySelectorAll('nav button').forEach(b => {
   b.onclick = () => {
     document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
@@ -1179,7 +1184,7 @@ function renderList() {
     let detailHtml = '';
     if (LOAI === 'CCDC') {
       detailHtml += `<div class="kv"><b>Mã CCDC</b><span class="val">${i['Mã CCDC'] || '---'}</span></div>`;
-      detailHtml += `<div class="kv"><b>Ngày xuất kho</b><span class="val">${i['Ngày xuất kho'] || '---'}</span></div>`;
+      detailHtml += `<div class="kv"><b>Ngày xuất kho</b><span class="val">${formatDateVN(i['Ngày xuất kho'])}</span></div>`;
       detailHtml += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(i['Đơn giá'])} đ</span></div>`;
       detailHtml += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(i['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(i['Giá trị còn lại'])} đ</span></div>`;
       detailHtml += `<div class="kv"><b>Tình trạng</b><span class="val">${i['Tình trạng'] || '---'}</span></div>`;

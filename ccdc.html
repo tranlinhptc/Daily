@@ -624,10 +624,10 @@ document.querySelectorAll('nav button').forEach(b => {
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
-    if (b.dataset.t === 'scan') {
-      document.getElementById('result').innerHTML = '';
-      document.getElementById('reader').innerHTML = '';
-      setTimeout(() => { startScan(); }, 150);
+    //if (b.dataset.t === 'scan') {
+      //document.getElementById('result').innerHTML = '';
+      //document.getElementById('reader').innerHTML = '';
+      //setTimeout(() => { startScan(); }, 150);
     }
   };
 });

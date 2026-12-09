@@ -114,7 +114,7 @@
   .kv .val { flex: 1; text-align: left; font-weight: 500; word-break: break-word; }
 
   #qrbox { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; background: #fff; border-radius: 12px; margin-top: 14px; }
-  #reader { margin-top: 14px; border-radius: 12px; overflow: hidden; }
+  #reader { margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; }
   .muted { color: #64748b; font-size: 13px; text-align: center; padding: 20px; }
   .ok { background: #dcfce7; color: #166534; padding: 10px; border-radius: 8px; font-size: 14px; margin-top: 10px; font-weight: 500; }
   .err { background: #fee2e2; color: #991b1b; padding: 10px; border-radius: 8px; font-size: 14px; margin-top: 10px; font-weight: 500; }
@@ -318,6 +318,13 @@
 
     <!-- TAB 3: QUÉT QR -->
     <section id="scan" class="pane">
+      <div class="row" style="margin-bottom: 10px;">
+        <button type="button" class="btn" style="margin-top:0; padding:10px;" onclick="restartScan()">📷 Mở Camera quét</button>
+        <div>
+          <input type="file" id="qrImageFile" accept="image/*" style="display:none" onchange="scanFromImageFile(this)">
+          <button type="button" class="btn sec" style="margin-top:0; padding:10px;" onclick="document.getElementById('qrImageFile').click()">🖼️ Chọn ảnh QR</button>
+        </div>
+      </div>
       <div id="reader"></div>
       <div id="result"></div>
     </section>
@@ -326,7 +333,7 @@
   <!-- THANH XOÁ MỤC ĐÃ CHỌN CỐ ĐỊNH SÁT ĐÁY -->
   <div id="bulkActionBar">
     <div class="bulk-bar-inner">
-      <button type="button" class="btn sec" style="flex: 0 0 auto;" onclick="clearSelection()">Bỏ chọn</button>
+      <button type="button" class="btn sec" onclick="clearSelection()">Bỏ chọn</button>
       <button type="button" class="btn red" id="btnBulkDelete" style="flex: 1;" onclick="bulkDelete()">🗑️ Xoá 0 mục đã chọn</button>
     </div>
   </div>
@@ -342,7 +349,7 @@ let ADMIN_PASS = '';
 let isSuperAdmin = false;
 let isAdmin = false;
 
-let items = [], qrInstance = null, scanner = null;
+let items = [], qrInstance = null, scanner = null, isScanning = false;
 let currentFiles = [];
 let currentFileUrls = [];
 let currentEditId = '';
@@ -397,7 +404,6 @@ function compressImageToTargetKB(img, targetKB = 200) {
     quality -= 0.08;
   }
 
-  // Nếu ảnh quá nhiều chi tiết vẫn vượt 200KB thì hạ chiều ngang xuống 650px
   const currentKB = Math.round((dataUrl.length * 3) / 4 / 1024);
   if (currentKB > targetKB) {
     const ratio2 = Math.min(1, 650 / Math.max(img.width, img.height));
@@ -411,8 +417,8 @@ function compressImageToTargetKB(img, targetKB = 200) {
   return { dataUrl, sizeKB: finalKB };
 }
 
-async function callApi(funcName, args = []) {
-  const payload = { action: funcName, orgId: ORG_ID || 'ALL', type: LOAI, args: args };
+async function callApi(funcName, args = [], overrideType = null) {
+  const payload = { action: funcName, orgId: ORG_ID || 'ALL', type: overrideType || LOAI, args: args };
   if (ADMIN_PASS) payload.token = ADMIN_PASS; 
   const response = await fetch(WEB_APP_URL, {
     method: 'POST',
@@ -569,7 +575,7 @@ async function loadOrgList() {
   } catch (e) { alert('Lỗi tải danh sách đơn vị: ' + e.message); }
 }
 
-function changeType(type) {
+function changeType(type, skipLoad = false) {
   LOAI = type;
   selectedIds.clear();
   updateBulkBar();
@@ -585,7 +591,7 @@ function changeType(type) {
     document.getElementById('formTSCD').style.display = 'block';
   }
   resetForm();
-  if (document.querySelector('nav button[data-t="list"]').classList.contains('on')) loadList();
+  if (!skipLoad && document.querySelector('nav button[data-t="list"]').classList.contains('on')) loadList();
 }
 
 function changeOrg() {
@@ -612,7 +618,10 @@ document.querySelectorAll('nav button').forEach(b => {
     if (b.dataset.t === 'list') loadList();
     if (b.dataset.t !== 'scan') stopScan();
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
-    if (b.dataset.t === 'scan') { setTimeout(() => { startScan(); }, 100); }
+    if (b.dataset.t === 'scan') {
+      document.getElementById('result').innerHTML = '';
+      setTimeout(() => { startScan(); }, 150);
+    }
   };
 });
 
@@ -928,41 +937,150 @@ async function bulkDelete() {
   }
 }
 
-function startScan() {
-  if (scanner) return;
-  scanner = new Html5Qrcode("reader");
-  scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } },
-    txt => { stopScan(); lookup(txt); }, () => {}
-  ).catch(e => { console.log('Camera error:', e); });
+/* BỘ QUÉT QR TỐI ƯU CHO ĐIỆN THOẠI */
+async function startScan() {
+  if (isScanning) return;
+  const readerEl = document.getElementById('reader');
+  readerEl.innerHTML = '';
+
+  const formats = (typeof Html5QrcodeSupportedFormats !== 'undefined')
+    ? [Html5QrcodeSupportedFormats.QR_CODE]
+    : undefined;
+
+  scanner = new Html5Qrcode("reader", formats ? { formatsToSupport: formats, verbose: false } : false);
+  isScanning = true;
+
+  const config = {
+    fps: 15,
+    qrbox: (viewfinderWidth, viewfinderHeight) => {
+      const size = Math.min(260, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72));
+      return { width: size, height: size };
+    }
+  };
+
+  try {
+    await scanner.start(
+      { facingMode: "environment" },
+      config,
+      txt => {
+        stopScan();
+        lookup(txt);
+      },
+      () => {}
+    );
+  } catch (err) {
+    isScanning = false;
+    scanner = null;
+    document.getElementById('result').innerHTML = `
+      <div class="err">
+        Không mở được camera (${err.message || err}).<br>
+        Hãy cấp quyền Camera cho trình duyệt hoặc bấm <b>"🖼️ Chọn ảnh QR"</b> ở trên.
+      </div>`;
+  }
 }
-function stopScan() {
-  if (scanner) { scanner.stop().then(() => scanner.clear()).catch(() => {}); scanner = null; }
+
+async function stopScan() {
+  if (scanner) {
+    try {
+      if (isScanning) await scanner.stop();
+      scanner.clear();
+    } catch (e) {}
+    scanner = null;
+  }
+  isScanning = false;
+}
+
+async function restartScan() {
+  document.getElementById('result').innerHTML = '';
+  await stopScan();
+  startScan();
+}
+
+async function scanFromImageFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  await stopScan();
+  document.getElementById('result').innerHTML = '<div class="muted">Đang đọc mã QR từ ảnh...</div>';
+
+  const formats = (typeof Html5QrcodeSupportedFormats !== 'undefined')
+    ? [Html5QrcodeSupportedFormats.QR_CODE]
+    : undefined;
+  const fileScanner = new Html5Qrcode("reader", formats ? { formatsToSupport: formats, verbose: false } : false);
+
+  try {
+    const decodedText = await fileScanner.scanFile(file, false);
+    fileScanner.clear();
+    lookup(decodedText);
+  } catch (err) {
+    fileScanner.clear();
+    document.getElementById('result').innerHTML = `
+      <div class="err">Không nhận diện được mã QR trong ảnh này!</div>
+      <button type="button" class="btn" onclick="restartScan()">🔄 Quét lại bằng Camera</button>`;
+  } finally {
+    input.value = '';
+  }
+}
+
+/* TÁCH CHUẨN MÃ ID TỪ MỌI DẠNG URL QR VÀ TỰ NHẬN DIỆN LOẠI TÀI SẢN */
+function extractQrId(scannedText) {
+  const raw = String(scannedText || '').trim();
+  if (!raw) return '';
+  try {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      const u = new URL(raw);
+      const idParam = u.searchParams.get('id');
+      if (idParam) return idParam.trim();
+    }
+  } catch (e) {}
+
+  const match = raw.match(/[?&]id=([^&#\s]+)/i);
+  if (match && match[1]) return decodeURIComponent(match[1]).trim();
+  return raw;
 }
 
 async function lookup(scannedText) {
   const box = document.getElementById('result');
-  if (!scannedText) return;
-  let id = scannedText.trim();
-  if (scannedText.includes('?id=')) {
-    const urlParams = new URLSearchParams(scannedText.split('?')[1]);
-    id = urlParams.get('id');
+  const id = extractQrId(scannedText);
+  if (!id) return;
+
+  // Tự động nhận diện CCDC (-C-) hay TSCĐ (-T-) từ mã QR
+  let detectedType = LOAI;
+  const parts = id.split('-');
+  if (parts.length >= 3) {
+    const code = parts[1].toUpperCase();
+    if (code === 'T') detectedType = 'TSCD';
+    else if (code === 'C') detectedType = 'CCDC';
   }
-  box.innerHTML = '<div class="muted">Đang tra cứu...</div>';
+
+  box.innerHTML = `<div class="muted">Đang tra cứu mã <b>${id}</b>...</div>`;
   
   try {
-    const item = await callApi('findItem', [id]); 
-    if (!item) { box.innerHTML = '<div class="err">Không tìm thấy dữ liệu!</div>'; return; }
+    const item = await callApi('findItem', [id], detectedType); 
+    if (!item) {
+      box.innerHTML = `
+        <div class="err">Không tìm thấy dữ liệu cho mã: <b>${id}</b></div>
+        <button type="button" class="btn" onclick="restartScan()">🔄 Quét mã khác</button>`;
+      return;
+    }
+
+    // Đồng bộ tab CCDC / TSCĐ theo đúng loại thiết bị vừa quét để nút Sửa mở đúng biểu mẫu
+    if (detectedType !== LOAI) {
+      changeType(detectedType, true);
+    }
     if (!items.find(x => x['ID'] === item['ID'])) items.push(item);
 
     let html = '<div class="card">';
-    if (LOAI === 'CCDC') {
+    if (detectedType === 'CCDC') {
+      html += `<div class="kv"><b>Mã hệ thống</b><span class="val">${item['ID']}</span></div>`;
       html += `<div class="kv"><b>Tên CCDC</b><span class="val">${item['Tên công cụ dụng cụ']}</span></div>`;
+      html += `<div class="kv"><b>Mã CCDC</b><span class="val">${item['Mã CCDC']||'---'}</span></div>`;
       html += `<div class="kv"><b>Bộ phận SD</b><span class="val">${item['Bộ phận sử dụng']||'---'}</span></div>`;
       html += `<div class="kv"><b>Số lượng</b><span class="val">${item['Số lượng']} ${item['ĐVT']||''}</span></div>`;
       html += `<div class="kv"><b>Đơn giá</b><span class="val">${formatMoney(item['Đơn giá'])} đ</span></div>`;
       html += `<div class="kv"><b>Giá trị còn lại</b><span class="val" style="color:${Number(item['Giá trị còn lại'])>0?'#16a34a':'#111'}; font-weight:bold;">${formatMoney(item['Giá trị còn lại'])} đ</span></div>`;
       html += `<div class="kv"><b>Tình trạng</b><span class="val">${item['Tình trạng']||'---'}</span></div>`;
     } else {
+      html += `<div class="kv"><b>Mã hệ thống</b><span class="val">${item['ID']}</span></div>`;
       html += `<div class="kv"><b>Tên TSCĐ</b><span class="val">${item['Tên TSCĐ và ký hiệu']}</span></div>`;
       html += `<div class="kv"><b>Số thẻ</b><span class="val">${item['Số thẻ TSCĐ']||'---'}</span></div>`;
       html += `<div class="kv"><b>Mã số</b><span class="val">${item['Mã số TSCĐ']||'---'}</span></div>`;
@@ -971,11 +1089,16 @@ async function lookup(scannedText) {
     }
     html += buildFileListHTML(item['Hình ảnh & File']);
     if (isAdmin || isSuperAdmin) {
-      html += `<button class="btn warning" style="margin-top:12px" onclick="editItemById('${item['ID']}')">✏️ Sửa thông tin</button>`;
+      html += `<button type="button" class="btn warning" style="margin-top:12px" onclick="editItemById('${item['ID']}')">✏️ Sửa thông tin</button>`;
     }
+    html += `<button type="button" class="btn sec" style="margin-top:10px" onclick="restartScan()">🔄 Quét mã khác</button>`;
     html += '</div>';
     box.innerHTML = html;
-  } catch (e) { box.innerHTML = '<div class="err">' + e.message + '</div>'; }
+  } catch (e) {
+    box.innerHTML = `
+      <div class="err">${e.message}</div>
+      <button type="button" class="btn" onclick="restartScan()">🔄 Quét mã khác</button>`;
+  }
 }
 
 function buildFileListHTML(fileField) {

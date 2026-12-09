@@ -251,8 +251,8 @@
         <label>Tên công cụ dụng cụ *</label>
         <textarea id="ccdc_ten" rows="3" placeholder="Nhập tên CCDC, thông số kỹ thuật, model, serial..."></textarea>
 
-        <label>Mã công cụ dụng cụ</label>
-        <input id="ccdc_ma" placeholder="VD: CCDC-001">
+        <label>Mã VTTB</label>
+        <input id="ccdc_ma" placeholder="VD: 8.88.54.040.VIE.00.000">
 
         <div class="grid-2">
           <div><label>Đơn vị tính</label><input id="ccdc_dvt" placeholder="Cái, Bộ..."></div>
@@ -308,7 +308,7 @@
         <textarea id="tscd_hienTrang" rows="2"></textarea>
       </div>
 
-      <label>Hình ảnh & File đính kèm (Ảnh tự động nén ≤ 200KB)</label>
+      <label>Chọn Hình ảnh/File đính kèm</label>
       <input type="file" id="itemFiles" accept="image/*, .pdf, .doc, .docx, .xls, .xlsx" multiple onchange="handleFileSelect(this)">
       <div id="filePreviewList" class="file-list"></div>
 
@@ -626,6 +626,8 @@ document.querySelectorAll('nav button').forEach(b => {
     if (b.dataset.t === 'form' && !currentEditId) resetForm();
     if (b.dataset.t === 'scan') {
       document.getElementById('result').innerHTML = '';
+      document.getElementById('reader').innerHTML = '';
+    }
       setTimeout(() => { startScan(); }, 150);
     }
   };

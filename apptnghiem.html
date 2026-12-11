@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhật ký Thí nghiệm TBA - Offline & Đồng bộ Google Sheet</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-active { color: #0f766e; border-bottom: 2px solid #0f766e; font-weight: 600; }
+    .tab-inactive { color: #64748b; border-bottom: 2px solid transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+
+  <!-- TOP HEADER & SYNC BAR -->
+  <header class="bg-teal-800 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">⚡</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight">Nhật ký Thí nghiệm TBA</h1>
+          <p class="text-[11px] text-teal-100">QĐ 1901/QĐ-EVNNPT • Offline-First & Google Sheet</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="netBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 font-medium">
+          ● Online
+        </span>
+        <button id="btnPullSheet" class="text-xs bg-teal-700 hover:bg-teal-600 px-2.5 py-1.5 rounded-lg font-medium transition">
+          ⬇️ Tải về
+        </button>
+        <button id="btnPushSheet" class="text-xs bg-amber-500 hover:bg-amber-400 text-slate-900 px-2.5 py-1.5 rounded-lg font-semibold transition">
+          ⬆️ Đồng bộ (<span id="pendingCount">0</span>)
+        </button>
+        <button id="btnOpenSettings" class="text-xs bg-teal-900 hover:bg-teal-700 px-2.5 py-1.5 rounded-lg border border-teal-600 transition" title="Cài đặt Google Sheet & AI">
+          ⚙️
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="bg-white text-slate-700 border-b border-slate-200">
+      <div class="max-w-5xl mx-auto flex text-xs sm:text-sm">
+        <button id="tabBtnLog" class="flex-1 py-2.5 text-center tab-active transition">📝 Ghi nhật ký</button>
+        <button id="tabBtnEquip" class="flex-1 py-2.5 text-center tab-inactive transition">🗂️ Thiết bị (<span id="equipCount">0</span>)</button>
+        <button id="tabBtnSearch" class="flex-1 py-2.5 text-center tab-inactive transition">🔍 Tra cứu</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden">
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-800 flex items-center justify-between gap-3">
+      <span id="toastMsg"></span>
+      <button id="toastClose" class="text-white/70 hover:text-white text-xs">✕</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl mx-auto px-3 py-4 space-y-4">
+
+    <!-- ==================== TAB 1: GHI NHẬT KÝ ==================== -->
+    <section id="panelLog" class="space-y-4">
+      <!-- Chọn kỹ sư & thiết bị -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">1. Chọn Trạm, Ngăn lộ & Thiết bị</h2>
+          <span class="text-[11px] text-slate-500">Nhiều người nhập khác hạng mục trên cùng 1 thiết bị không bị ghi đè</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Kỹ sư / Nhóm thực hiện*</label>
+            <input id="logEngineer" type="text" placeholder="VD: Nguyễn Văn A" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Lọc theo Trạm (TBA)</label>
+            <select id="logTramFilter" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Thiết bị thí nghiệm*</label>
+            <select id="logEquipSelect" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
+          </div>
+        </div>
+
+        <!-- Thông tin thiết bị + Hạng mục đồng nghiệp đã đo -->
+        <div id="equipInfoBox" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1.5 hidden">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="equipPhaseBadge" class="px-2 py-0.5 rounded-full font-semibold bg-teal-100 text-teal-800"></span>
+            <span id="equipDueBadge" class="px-2 py-0.5 rounded-full font-medium bg-slate-200 text-slate-700"></span>
+            <span id="equipSerialText" class="text-slate-500"></span>
+          </div>
+          <div id="concurrentHint" class="text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 hidden"></div>
+        </div>
+      </div>
+
+      <!-- Form Upload Ảnh + Số liệu đo -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Cột trái: Upload ảnh & AI Vision -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">2. Chụp / Upload ảnh kết quả máy đo</h2>
+          <label class="block border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50">
+            <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            <div class="text-2xl mb-1">📷</div>
+            <div class="text-xs font-medium text-slate-700">Chạm để chụp ảnh hoặc chọn từ thư viện</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Ảnh tự nén nhẹ để lưu offline & đẩy qua 3G/4G</div>
+          </label>
+
+          <div id="photoPreviewWrap" class="hidden space-y-2">
+            <img id="photoPreview" alt="Xem trước ảnh kết quả" class="w-full max-h-60 object-contain rounded-lg border border-slate-200 bg-slate-100" />
+            <div class="flex gap-2">
+              <button id="btnRunOcr" type="button" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold py-2 px-3 rounded-lg transition">
+                🤖 Đọc giá trị từ ảnh (AI)
+              </button>
+              <button id="btnClearPhoto" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium py-2 px-3 rounded-lg transition">
+                Xóa ảnh
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Nhập thông số & Lưu -->
+        <form id="logForm" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">3. Nhập số liệu & Lưu nhật ký</h2>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ngày thí nghiệm*</label>
+              <input id="logDate" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Chu kỳ*</label>
+              <select id="logCycle" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="Sau lắp đặt">Sau lắp đặt</option>
+                <option value="1 năm sau lắp đặt">1 năm sau lắp đặt</option>
+                <option value="Định kỳ 1 năm">Định kỳ 1 năm</option>
+                <option value="Định kỳ 3 năm" selected>Định kỳ 3 năm</option>
+                <option value="Định kỳ 6 năm">Định kỳ 6 năm</option>
+                <option value="Bất thường / Sau sửa chữa">Bất thường / Sau sửa chữa</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Pha / Đơn vị đo*</label>
+              <select id="logPhaseSelect" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nhiệt độ dầu / MT (°C)</label>
+              <input id="logTemp" type="number" step="0.5" value="25" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Hạng mục thí nghiệm*</label>
+            <input id="logTestItem" list="testItemSuggestions" required placeholder="VD: Điện trở cách điện R60 & R60/R15" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <datalist id="testItemSuggestions">
+              <option value="Điện trở cách điện R60, R60/R15, PI"></option>
+              <option value="Tổn hao điện môi tgδ và điện dung"></option>
+              <option value="Điện trở một chiều cuộn dây (R_DC)"></option>
+              <option value="Tỷ số biến & Tổ đấu dây"></option>
+              <option value="Điện trở tiếp xúc tiếp điểm chính"></option>
+              <option value="Thời gian đóng/cắt & độ không đồng thời MC"></option>
+              <option value="Độ ẩm & Độ tinh khiết khí SF6"></option>
+              <option value="Dòng rò tổng & thành phần trở CSV"></option>
+              <option value="Điện trở nối đất"></option>
+              <option value="Thí nghiệm dầu cách điện (Uct, tgδ, DGA, ẩm)"></option>
+            </datalist>
+          </div>
+
+          <!-- Ô nhập nhanh 3 pha khi chọn Chung 3 pha / Tách 3 pha -->
+          <div id="threePhaseSplitBox" class="grid grid-cols-3 gap-2 hidden">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Pha A</label>
+              <input id="valPhaA" type="text" placeholder="VD: 2450 MΩ" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Pha B</label>
+              <input id="valPhaB" type="text" placeholder="VD: 2510 MΩ" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-0.5">Pha C</label>
+              <input id="valPhaC" type="text" placeholder="VD: 2480 MΩ" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Giá trị đo chi tiết / Kết quả AI đọc*</label>
+            <textarea id="logValue" rows="3" required placeholder="Nhập giá trị hoặc dùng nút Đọc giá trị từ ảnh..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Đánh giá*</label>
+              <select id="logResult" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="Đạt">Đạt</option>
+                <option value="Cần theo dõi">Cần theo dõi (Tiệm cận ngưỡng)</option>
+                <option value="Không đạt">Không đạt (Kiến nghị tách vận hành)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Ghi chú</label>
+              <input id="logNote" type="text" placeholder="Nhận xét thêm..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-teal-700 hover:bg-teal-600 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">
+            💾 Lưu vào máy (Sẵn sàng đồng bộ)
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DANH MỤC THIẾT BỊ ==================== -->
+    <section id="panelEquip" class="hidden space-y-4">
+      <form id="equipForm" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <h2 class="text-sm font-bold text-slate-800">➕ Thêm mới thiết bị (3 pha chung hoặc 3 pha rời)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Trạm biến áp (TBA)*</label>
+            <input id="eqTram" type="text" required placeholder="VD: TBA 220kV Đà Lạt" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ngăn lộ*</label>
+            <input id="eqBay" type="text" required placeholder="VD: 271, AT1, E02" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Tên thiết bị*</label>
+            <input id="eqName" type="text" required placeholder="VD: CSV 271 / MBA AT1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Loại thiết bị</label>
+            <select id="eqType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option>MBA lực (&gt;=110kV)</option>
+              <option>Kháng dầu</option>
+              <option>Máy cắt SF6 / Chân không</option>
+              <option>Dao cách ly / Tiếp địa</option>
+              <option>Máy biến dòng (TI)</option>
+              <option>Máy biến điện áp (TU)</option>
+              <option>Chống sét van (CSV)</option>
+              <option>Tụ điện</option>
+              <option>Cáp ngầm</option>
+              <option>Hệ thống nối đất</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cấu trúc pha*</label>
+            <select id="eqPhaseStruct" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="3 pha chung">3 pha chung (1 máy 3 pha)</option>
+              <option value="3 pha rời">3 pha rời (3 bình/tổ 1 pha)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Cấp điện áp</label>
+            <input id="eqVoltage" type="text" placeholder="VD: 220kV" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Số chế tạo / Serial</label>
+            <input id="eqSerial" type="text" placeholder="VD: A:101 / B:102 / C:103" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Ngày đóng điện / TN gần nhất</label>
+            <input id="eqDate" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Chu kỳ hiện tại</label>
+            <select id="eqCycle" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="Sau lắp đặt">Sau lắp đặt</option>
+              <option value="1 năm sau lắp đặt">1 năm sau lắp đặt</option>
+              <option value="Định kỳ 1 năm">Định kỳ 1 năm</option>
+              <option value="Định kỳ 3 năm" selected>Định kỳ 3 năm</option>
+              <option value="Định kỳ 6 năm">Định kỳ 6 năm</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full bg-teal-700 hover:bg-teal-600 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+              ➕ Thêm thiết bị
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">Danh mục thiết bị hiện có</h2>
+          <input id="equipSearchInput" type="text" placeholder="Tìm nhanh trạm, ngăn lộ, tên..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-full sm:w-64" />
+        </div>
+        <div id="equipListContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRA CỨU & TÌM KIẾM ==================== -->
+    <section id="panelSearch" class="hidden space-y-4">
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-800">🔍 Tra cứu Nhật ký Thí nghiệm</h2>
+          <button id="btnExportCsv" type="button" class="text-xs bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-medium transition">
+            📥 Xuất CSV
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <select id="filterTram" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"></select>
+          <input id="filterBay" type="text" placeholder="Ngăn lộ (vd: 271)" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg" />
+          <select id="filterCycle" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+            <option value="">Tất cả chu kỳ</option>
+            <option value="Sau lắp đặt">Sau lắp đặt</option>
+            <option value="1 năm sau lắp đặt">1 năm sau lắp đặt</option>
+            <option value="Định kỳ 1 năm">Định kỳ 1 năm</option>
+            <option value="Định kỳ 3 năm">Định kỳ 3 năm</option>
+            <option value="Định kỳ 6 năm">Định kỳ 6 năm</option>
+            <option value="Bất thường / Sau sửa chữa">Bất thường</option>
+          </select>
+          <input id="filterFrom" type="date" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg" />
+          <input id="filterTo" type="date" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg" />
+        </div>
+      </div>
+
+      <div id="searchResultsContainer" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL CÀI ĐẶT GOOGLE SHEET & AI ==================== -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 z-40 hidden flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <h3 class="text-base font-bold text-slate-800">⚙️ Cấu hình Google Sheet & AI Vision</h3>
+        <button id="btnCloseSettings" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">URL Web App Google Apps Script (Trạm trung chuyển)</label>
+          <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+          <p class="text-[11px] text-slate-500 mt-1">Dán URL sau khi triển khai file <code>Code.gs</code> từ Google Sheets.</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Gemini API Key (Tùy chọn - để đọc số liệu từ ảnh)</label>
+          <input id="cfgGeminiKey" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+          <p class="text-[11px] text-slate-500 mt-1">Lưu cục bộ trên trình duyệt của bạn. Không bắt buộc nếu nhập tay.</p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1">
+          <div class="font-semibold text-slate-700">Lần tải dữ liệu gần nhất:</div>
+          <div id="lastSyncText" class="text-slate-500">Chưa đồng bộ (đang dùng dữ liệu mẫu offline)</div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-end pt-2 border-t border-slate-200">
+        <button id="btnResetDemo" type="button" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg">Khôi phục dữ liệu mẫu</button>
+        <button id="btnSaveSettings" type="button" class="px-4 py-2 text-xs font-semibold bg-teal-700 hover:bg-teal-600 text-white rounded-lg">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM ẢNH PHÓNG TO -->
+  <div id="imgModal" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+    <div class="max-w-2xl w-full bg-white rounded-xl p-3 space-y-2">
+      <div class="flex justify-between items-center">
+        <span id="imgModalTitle" class="text-xs font-semibold text-slate-700"></span>
+        <button id="btnCloseImgModal" class="text-slate-500 hover:text-slate-800 text-sm font-bold px-2">✕</button>
+      </div>
+      <img id="imgModalSrc" alt="Ảnh kết quả phóng to" class="w-full max-h-[75vh] object-contain rounded" />
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = "tba_testing_app_v1";
+
+    const DEFAULT_EQUIPMENTS = [
+      {
+        id: "TB-001", tram: "TBA 220kV Đà Lạt", ngan_lo: "AT1",
+        loai_thiet_bi: "MBA lực (>=110kV)", ten_thiet_bi: "MBA AT1 220/110kV",
+        cau_truc_pha: "3 pha chung", cap_dien_ap: "220kV", so_che_tao: "ABB-2021-889",
+        ngay_dong_dien: "2024-06-15", chu_ky_hien_tai: "Định kỳ 3 năm",
+        han_tn_tiep_theo: "2027-06-15", ghi_chu: "OLTC ABB"
+      },
+      {
+        id: "TB-002", tram: "TBA 220kV Đà Lạt", ngan_lo: "271",
+        loai_thiet_bi: "Chống sét van (CSV)", ten_thiet_bi: "CSV 271 (220kV)",
+        cau_truc_pha: "3 pha rời", cap_dien_ap: "220kV", so_che_tao: "A:112 / B:113 / C:114",
+        ngay_dong_dien: "2025-11-10", chu_ky_hien_tai: "Định kỳ 1 năm",
+        han_tn_tiep_theo: "2026-11-10", ghi_chu: "Không khe hở, đo dòng rò định kỳ"
+      },
+      {
+        id: "TB-003", tram: "TBA 220kV Đà Lạt", ngan_lo: "271",
+        loai_thiet_bi: "Máy cắt SF6 / Chân không", ten_thiet_bi: "MC 271 Siemens",
+        cau_truc_pha: "3 pha chung", cap_dien_ap: "220kV", so_che_tao: "3AP1FG-4421",
+        ngay_dong_dien: "2023-08-01", chu_ky_hien_tai: "Định kỳ 3 năm",
+        han_tn_tiep_theo: "2026-08-01", ghi_chu: "SF6 định mức 0.65 MPa"
+      },
+      {
+        id: "TB-004", tram: "TBA 110kV Bảo Lộc", ngan_lo: "171",
+        loai_thiet_bi: "Máy biến dòng (TI)", ten_thiet_bi: "TI 171 (110kV)",
+        cau_truc_pha: "3 pha rời", cap_dien_ap: "110kV", so_che_tao: "A:501 / B:502 / C:503",
+        ngay_dong_dien: "2024-03-20", chu_ky_hien_tai: "Định kỳ 3 năm",
+        han_tn_tiep_theo: "2027-03-20", ghi_chu: "Kiểu kín cách điện dầu"
+      }
+    ];
+
+    const DEFAULT_LOGS = [
+      {
+        record_id: "REC-DEMO-1", thiet_bi_id: "TB-001", tram: "TBA 220kV Đà Lạt",
+        ngan_lo: "AT1", ten_thiet_bi: "MBA AT1 220/110kV", pha_do: "Chung 3 pha",
+        ngay_thi_nghiem: "2026-12-10", chu_ky: "Định kỳ 3 năm",
+        nguoi_thuc_hien: "Trần Minh Tuấn", nhiet_do_c: 24,
+        hang_muc_do: "Điện trở cách điện R60, R60/R15, PI",
+        gia_tri_do: "Cao-Hạ+Đất: R60=3200 MΩ, PI=1.85 | Hạ-Cao+Đất: R60=1950 MΩ, PI=1.72",
+        ket_luan: "Đạt", anh_base64: "", anh_drive_url: "", ghi_chu: "Quy đổi 20°C đạt chuẩn",
+        synced: true
+      },
+      {
+        record_id: "REC-DEMO-2", thiet_bi_id: "TB-002", tram: "TBA 220kV Đà Lạt",
+        ngan_lo: "271", ten_thiet_bi: "CSV 271 (220kV)", pha_do: "Pha A",
+        ngay_thi_nghiem: "2026-12-10", chu_ky: "Định kỳ 1 năm",
+        nguoi_thuc_hien: "Lê Hoàng Nam", nhiet_do_c: 23,
+        hang_muc_do: "Dòng rò tổng & thành phần trở CSV",
+        gia_tri_do: "Irò tổng = 1.15 mA; Irò trở = 0.18 mA",
+        ket_luan: "Đạt", anh_base64: "", anh_drive_url: "", ghi_chu: "Irò <= 2mA bình thường",
+        synced: true
+      }
+    ];
+
+    let state = {
+      equipments: [],
+      logs: [],
+      config: { gasUrl: "", geminiKey: "", engineer: "", lastSync: "" },
+      currentPhotoBase64: ""
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.equipments = parsed.equipments || DEFAULT_EQUIPMENTS;
+          state.logs = parsed.logs || DEFAULT_LOGS;
+          state.config = parsed.config || state.config;
+          return;
+        }
+      } catch (e) {}
+      state.equipments = JSON.parse(JSON.stringify(DEFAULT_EQUIPMENTS));
+      state.logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          equipments: state.equipments,
+          logs: state.logs,
+          config: state.config
+        }));
+      } catch (e) {
+        showToast("Bộ nhớ trình duyệt gần đầy, hãy đồng bộ lên Google Sheet!", "bg-amber-600");
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function showToast(msg, colorClass = "bg-slate-800") {
+      const box = document.getElementById("toastBox");
+      const inner = document.getElementById("toastInner");
+      document.getElementById("toastMsg").textContent = msg;
+      inner.className = `px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center justify-between gap-3 ${colorClass}`;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 4000);
+    }
+
+    function addYearsIso(dateStr, years) {
+      const d = dateStr ? new Date(dateStr) : new Date();
+      d.setFullYear(d.getFullYear() + years);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function calcNextDue(dateStr, cycle) {
+      if (cycle === "Định kỳ 3 năm") return addYearsIso(dateStr, 3);
+      if (cycle === "Định kỳ 6 năm") return addYearsIso(dateStr, 6);
+      return addYearsIso(dateStr, 1);
+    }
+
+    function genRecordId() {
+      return "REC-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById("netBadge");
+      if (navigator.onLine) {
+        badge.textContent = "● Online";
+        badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/40 text-emerald-100 font-medium";
+      } else {
+        badge.textContent = "○ Offline (Lưu máy)";
+        badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/30 border border-amber-300/50 text-amber-100 font-medium";
+      }
+    }
+
+    // ==================== RENDER UI ====================
+    function renderAll() {
+      const pending = state.logs.filter(l => !l.synced).length;
+      document.getElementById("pendingCount").textContent = pending;
+      document.getElementById("equipCount").textContent = state.equipments.length;
+
+      renderTramSelects();
+      renderEquipDropdown();
+      renderEquipList();
+      renderSearchResults();
+    }
+
+    function renderTramSelects() {
+      const trams = [...new Set(state.equipments.map(e => e.tram))].sort();
+      const logSel = document.getElementById("logTramFilter");
+      const curLogTram = logSel.value;
+      logSel.innerHTML = `<option value="">Tất cả trạm (${trams.length})</option>` +
+        trams.map(t => `<option value="${t}">${t}</option>`).join("");
+      if (trams.includes(curLogTram)) logSel.value = curLogTram;
+
+      const filterSel = document.getElementById("filterTram");
+      const curFilterTram = filterSel.value;
+      filterSel.innerHTML = `<option value="">Tất cả trạm</option>` +
+        trams.map(t => `<option value="${t}">${t}</option>`).join("");
+      if (trams.includes(curFilterTram)) filterSel.value = curFilterTram;
+    }
+
+    function renderEquipDropdown() {
+      const tramFilter = document.getElementById("logTramFilter").value;
+      const list = tramFilter
+        ? state.equipments.filter(e => e.tram === tramFilter)
+        : state.equipments;
+
+      const sel = document.getElementById("logEquipSelect");
+      const prev = sel.value;
+      if (list.length === 0) {
+        sel.innerHTML = `<option value="">-- Chưa có thiết bị --</option>`;
+        document.getElementById("equipInfoBox").classList.add("hidden");
+        return;
+      }
+      sel.innerHTML = list.map(e =>
+        `<option value="${e.id}">[${e.tram}] Ngăn ${e.ngan_lo} - ${e.ten_thiet_bi}</option>`
+      ).join("");
+      if (list.some(e => e.id === prev)) sel.value = prev;
+      onEquipSelected();
+    }
+
+    function onEquipSelected() {
+      const eqId = document.getElementById("logEquipSelect").value;
+      const eq = state.equipments.find(e => e.id === eqId);
+      const infoBox = document.getElementById("equipInfoBox");
+      if (!eq) {
+        infoBox.classList.add("hidden");
+        return;
+      }
+      infoBox.classList.remove("hidden");
+
+      const phaseBadge = document.getElementById("equipPhaseBadge");
+      phaseBadge.textContent = eq.cau_truc_pha || "3 pha chung";
+      phaseBadge.className = eq.cau_truc_pha === "3 pha rời"
+        ? "px-2 py-0.5 rounded-full font-semibold bg-purple-100 text-purple-800"
+        : "px-2 py-0.5 rounded-full font-semibold bg-teal-100 text-teal-800";
+
+      document.getElementById("equipDueBadge").textContent = `Hạn tiếp: ${eq.han_tn_tiep_theo || "Chưa rõ"} (${eq.chu_ky_hien_tai})`;
+      document.getElementById("equipSerialText").textContent = eq.so_che_tao ? `SN: ${eq.so_che_tao}` : "";
+
+      // Cập nhật dropdown Pha theo cấu trúc 3 pha chung / 3 pha rời
+      const phaseSel = document.getElementById("logPhaseSelect");
+      if (eq.cau_truc_pha === "3 pha rời") {
+        phaseSel.innerHTML = `
+          <option value="Pha A">Pha A (Đơn vị rời)</option>
+          <option value="Pha B">Pha B (Đơn vị rời)</option>
+          <option value="Pha C">Pha C (Đơn vị rời)</option>
+          <option value="Tách cả 3 pha (A-B-C)">Nhập gộp cả 3 pha A-B-C</option>
+        `;
+      } else {
+        phaseSel.innerHTML = `
+          <option value="Chung 3 pha">Chung 3 pha (Tổ hợp)</option>
+          <option value="Tách cả 3 pha (A-B-C)">Tách số liệu Pha A - B - C</option>
+          <option value="Pha A">Chỉ Pha A</option>
+          <option value="Pha B">Chỉ Pha B</option>
+          <option value="Pha C">Chỉ Pha C</option>
+        `;
+      }
+      toggleThreePhaseSplit();
+
+      // Hiển thị các hạng mục đã đo gần đây trên thiết bị này để tránh đo trùng
+      const today = document.getElementById("logDate").value;
+      const sameDayLogs = state.logs.filter(l => l.thiet_bi_id === eq.id && l.ngay_thi_nghiem === today);
+      const hintBox = document.getElementById("concurrentHint");
+      if (sameDayLogs.length > 0) {
+        const items = sameDayLogs.map(l => `<b>${l.hang_muc_do}</b> (${l.pha_do} - ${l.nguoi_thuc_hien})`).join("; ");
+        hintBox.innerHTML = `⚡ Hôm nay đã ghi trên thiết bị này: ${items}`;
+        hintBox.classList.remove("hidden");
+      } else {
+        hintBox.classList.add("hidden");
+      }
+    }
+
+    function toggleThreePhaseSplit() {
+      const val = document.getElementById("logPhaseSelect").value;
+      const box = document.getElementById("threePhaseSplitBox");
+      if (val === "Tách cả 3 pha (A-B-C)") {
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function renderEquipList() {
+      const q = (document.getElementById("equipSearchInput").value || "").toLowerCase().trim();
+      const filtered = state.equipments.filter(e =>
+        !q || `${e.tram} ${e.ngan_lo} ${e.ten_thiet_bi} ${e.loai_thiet_bi}`.toLowerCase().includes(q)
+      );
+      const container = document.getElementById("equipListContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-2 text-center py-6 text-xs text-slate-400">Không có thiết bị phù hợp.</div>`;
+        return;
+      }
+      const todayIso = new Date().toISOString().slice(0, 10);
+      container.innerHTML = filtered.map(e => {
+        const overdue = e.han_tn_tiep_theo && e.han_tn_tiep_theo < todayIso;
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-800">${e.ten_thiet_bi}</div>
+                <div class="text-[11px] text-slate-500">${e.tram} • Ngăn <b>${e.ngan_lo}</b></div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${e.cau_truc_pha === '3 pha rời' ? 'bg-purple-100 text-purple-800' : 'bg-teal-100 text-teal-800'}">
+                ${e.cau_truc_pha}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-600">${e.loai_thiet_bi} ${e.cap_dien_ap ? '• ' + e.cap_dien_ap : ''}</div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-200 text-[11px]">
+              <span class="text-slate-600">${e.chu_ky_hien_tai}</span>
+              <span class="${overdue ? 'text-rose-600 font-bold' : 'text-emerald-700 font-medium'}">
+                Hạn: ${e.han_tn_tiep_theo || 'Chưa đặt'} ${overdue ? '(Quá hạn)' : ''}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function getFilteredLogs() {
+      const tram = document.getElementById("filterTram").value;
+      const bay = (document.getElementById("filterBay").value || "").toLowerCase().trim();
+      const cycle = document.getElementById("filterCycle").value;
+      const from = document.getElementById("filterFrom").value;
+      const to = document.getElementById("filterTo").value;
+
+      return state.logs.filter(l => {
+        if (tram && l.tram !== tram) return false;
+        if (bay && !String(l.ngan_lo).toLowerCase().includes(bay)) return false;
+        if (cycle && l.chu_ky !== cycle) return false;
+        if (from && l.ngay_thi_nghiem < from) return false;
+        if (to && l.ngay_thi_nghiem > to) return false;
+        return true;
+      }).sort((a, b) => (b.ngay_thi_nghiem || "").localeCompare(a.ngay_thi_nghiem || ""));
+    }
+
+    function renderSearchResults() {
+      const list = getFilteredLogs();
+      const container = document.getElementById("searchResultsContainer");
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-xs text-slate-400 border border-slate-200">Không tìm thấy nhật ký nào khớp điều kiện lọc.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(l => {
+        const resColor = l.ket_luan === "Đạt"
+          ? "bg-emerald-100 text-emerald-800"
+          : (l.ket_luan === "Cần theo dõi" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800");
+        const syncBadge = l.synced
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">✓ Đã lên Sheet</span>`
+          : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">⏳ Chờ đồng bộ</span>`;
+
+        const imgBtn = l.anh_base64
+          ? `<button type="button" data-img-id="${l.record_id}" class="btn-view-img text-[11px] text-indigo-600 hover:underline font-medium">🖼️ Xem ảnh máy đo</button>`
+          : (l.anh_drive_url ? `<a href="${l.anh_drive_url}" target="_blank" rel="noopener" class="text-[11px] text-indigo-600 hover:underline font-medium">🔗 Ảnh trên Drive</a>` : "");
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-800">${l.tram} • Ngăn ${l.ngan_lo} — ${l.ten_thiet_bi}</div>
+                <div class="text-[11px] text-slate-500">${l.ngay_thi_nghiem} • ${l.chu_ky} • <b>${l.pha_do}</b> • ${l.nguoi_thuc_hien}</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${syncBadge}
+                <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${resColor}">${l.ket_luan}</span>
+              </div>
+            </div>
+            <div class="text-xs bg-slate-50 rounded-lg p-2.5 border border-slate-100 space-y-1">
+              <div class="font-semibold text-teal-800">${l.hang_muc_do} ${l.nhiet_do_c ? `(t = ${l.nhiet_do_c}°C)` : ""}</div>
+              <div class="text-slate-700 whitespace-pre-wrap">${l.gia_tri_do}</div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>${l.ghi_chu || ""}</span>
+              ${imgBtn}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // ==================== PHOTO COMPRESSION & AI OCR ====================
+    function handlePhotoUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1024;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          state.currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.72);
+          document.getElementById("photoPreview").src = state.currentPhotoBase64;
+          document.getElementById("photoPreviewWrap").classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runAiOcr() {
+      if (!state.currentPhotoBase64) {
+        showToast("Hãy chọn hoặc chụp ảnh trước.", "bg-amber-600");
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast("Đang mất 3G/4G! Hãy lưu ảnh vào máy trước, ra vùng có mạng đọc hoặc đồng bộ sau.", "bg-amber-600");
+        return;
+      }
+      const key = state.config.geminiKey;
+      if (!key) {
+        showToast("Chưa nhập Gemini API Key trong ⚙️ Cài đặt. Bạn vẫn có thể nhập số liệu bằng tay.", "bg-amber-600");
+        return;
+      }
+
+      const btn = document.getElementById("btnRunOcr");
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang đọc số liệu...";
+
+      try {
+        const base64Data = state.currentPhotoBase64.split(",")[1];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+        const body = {
+          contents: [{
+            parts: [
+              {
+                text: "Bạn là kỹ sư thí nghiệm thiết bị điện cao áp tại Việt Nam. Đọc ảnh kết quả máy đo này và trả về DUY NHẤT JSON: {\"hang_muc\": \"...\", \"nhiet_do_c\": 25, \"ket_qua_text\": \"Tóm tắt rõ các giá trị đo và đơn vị\"}"
+              },
+              { inline_data: { mime_type: "image/jpeg", data: base64Data } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error("API trả về lỗi " + res.status);
+        const data = await res.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(text);
+
+        if (parsed.hang_muc) document.getElementById("logTestItem").value = parsed.hang_muc;
+        if (parsed.nhiet_do_c !== undefined && parsed.nhiet_do_c !== null) {
+          document.getElementById("logTemp").value = parsed.nhiet_do_c;
+        }
+        if (parsed.ket_qua_text) document.getElementById("logValue").value = parsed.ket_qua_text;
+        showToast("Đã đọc xong giá trị từ ảnh!", "bg-emerald-700");
+      } catch (err) {
+        showToast("Không đọc được ảnh: " + err.message, "bg-rose-600");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🤖 Đọc giá trị từ ảnh (AI)";
+      }
+    }
+
+    // ==================== GOOGLE SHEET SYNC ====================
+    async function pullFromSheet() {
+      const url = state.config.gasUrl;
+      if (!url) {
+        showToast("Chưa cấu hình URL Google Apps Script trong ⚙️ Cài đặt.", "bg-amber-600");
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast("Không có mạng 3G/4G để tải từ Google Sheet.", "bg-rose-600");
+        return;
+      }
+      try {
+        showToast("Đang tải danh mục & lịch sử từ Google Sheet...", "bg-teal-700");
+        const res = await fetch(`${url}?action=pull`);
+        const data = await res.json();
+        if (data.status !== "ok") throw new Error(data.message || "Lỗi đồng bộ");
+
+        if (Array.isArray(data.thiet_bi) && data.thiet_bi.length > 0) {
+          state.equipments = data.thiet_bi;
+        }
+        // Giữ lại các bản ghi offline chưa đồng bộ trên máy
+        const unsynced = state.logs.filter(l => !l.synced);
+        const serverLogs = (data.nhat_ky || []).map(l => ({ ...l, synced: true }));
+        const unsyncedIds = new Set(unsynced.map(l => l.record_id));
+        state.logs = [...unsynced, ...serverLogs.filter(l => !unsyncedIds.has(l.record_id))];
+
+        state.config.lastSync = new Date().toLocaleString("vi-VN");
+        saveState();
+        renderAll();
+        showToast(`Đã tải ${state.equipments.length} thiết bị sẵn sàng mang lên trạm!`, "bg-emerald-700");
+      } catch (err) {
+        showToast("Lỗi tải dữ liệu: " + err.message, "bg-rose-600");
+      }
+    }
+
+    async function pushToSheet() {
+      const pending = state.logs.filter(l => !l.synced);
+      if (pending.length === 0) {
+        showToast("Tất cả bản ghi đã được đồng bộ lên Google Sheet.", "bg-teal-700");
+        return;
+      }
+      const url = state.config.gasUrl;
+      if (!url) {
+        showToast("Chưa cấu hình URL Google Apps Script trong ⚙️ Cài đặt.", "bg-amber-600");
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast("Đang Offline! Dữ liệu vẫn an toàn trên máy, hãy bấm Đồng bộ khi có 3G/4G.", "bg-amber-600");
+        return;
+      }
+
+      try {
+        showToast(`Đang đẩy ${pending.length} bản ghi lên Google Sheet...`, "bg-teal-700");
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "push_logs", logs: pending })
+        });
+        const data = await res.json();
+        if (data.status !== "ok") throw new Error(data.message || "Lỗi đẩy dữ liệu");
+
+        const savedSet = new Set(data.saved_ids || []);
+        state.logs = state.logs.map(l => savedSet.has(l.record_id) ? { ...l, synced: true } : l);
+        state.config.lastSync = new Date().toLocaleString("vi-VN");
+        saveState();
+        renderAll();
+        showToast(`Đồng bộ thành công ${data.saved_count} bản ghi lên Google Sheet!`, "bg-emerald-700");
+      } catch (err) {
+        showToast("Lỗi đồng bộ: " + err.message, "bg-rose-600");
+      }
+    }
+
+    // ==================== EVENT WIRING ====================
+    function switchTab(tab) {
+      const tabs = {
+        log: ["tabBtnLog", "panelLog"],
+        equip: ["tabBtnEquip", "panelEquip"],
+        search: ["tabBtnSearch", "panelSearch"]
+      };
+      Object.entries(tabs).forEach(([k, [btnId, panelId]]) => {
+        const btn = document.getElementById(btnId);
+        const panel = document.getElementById(panelId);
+        if (k === tab) {
+          btn.className = "flex-1 py-2.5 text-center tab-active transition";
+          panel.classList.remove("hidden");
+        } else {
+          btn.className = "flex-1 py-2.5 text-center tab-inactive transition";
+          panel.classList.add("hidden");
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      updateNetworkBadge();
+      window.addEventListener("online", updateNetworkBadge);
+      window.addEventListener("offline", updateNetworkBadge);
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("logDate").value = today;
+      document.getElementById("eqDate").value = today;
+      document.getElementById("filterFrom").value = addYearsIso(today, -1);
+      document.getElementById("filterTo").value = today;
+
+      if (state.config.engineer) {
+        document.getElementById("logEngineer").value = state.config.engineer;
+      }
+
+      renderAll();
+
+      // Tabs
+      document.getElementById("tabBtnLog").addEventListener("click", () => switchTab("log"));
+      document.getElementById("tabBtnEquip").addEventListener("click", () => switchTab("equip"));
+      document.getElementById("tabBtnSearch").addEventListener("click", () => switchTab("search"));
+
+      // Toast close
+      document.getElementById("toastClose").addEventListener("click", () => {
+        document.getElementById("toastBox").classList.add("hidden");
+      });
+
+      // Dropdowns
+      document.getElementById("logTramFilter").addEventListener("change", renderEquipDropdown);
+      document.getElementById("logEquipSelect").addEventListener("change", onEquipSelected);
+      document.getElementById("logDate").addEventListener("change", onEquipSelected);
+      document.getElementById("logPhaseSelect").addEventListener("change", toggleThreePhaseSplit);
+
+      // Photo & OCR
+      document.getElementById("photoInput").addEventListener("change", (e) => handlePhotoUpload(e.target.files[0]));
+      document.getElementById("btnClearPhoto").addEventListener("click", () => {
+        state.currentPhotoBase64 = "";
+        document.getElementById("photoInput").value = "";
+        document.getElementById("photoPreviewWrap").classList.add("hidden");
+      });
+      document.getElementById("btnRunOcr").addEventListener("click", runAiOcr);
+
+      // Save Log
+      document.getElementById("logForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const eqId = document.getElementById("logEquipSelect").value;
+        const eq = state.equipments.find(x => x.id === eqId);
+        const engineer = document.getElementById("logEngineer").value.trim();
+        if (!eq || !engineer) {
+          showToast("Vui lòng nhập Tên kỹ sư và chọn Thiết bị.", "bg-rose-600");
+          return;
+        }
+
+        const phase = document.getElementById("logPhaseSelect").value;
+        let valText = document.getElementById("logValue").value.trim();
+        if (phase === "Tách cả 3 pha (A-B-C)") {
+          const pA = document.getElementById("valPhaA").value.trim();
+          const pB = document.getElementById("valPhaB").value.trim();
+          const pC = document.getElementById("valPhaC").value.trim();
+          const splitStr = [pA ? `Pha A: ${pA}` : "", pB ? `Pha B: ${pB}` : "", pC ? `Pha C: ${pC}` : ""].filter(Boolean).join(" | ");
+          if (splitStr) valText = splitStr + (valText ? `\n${valText}` : "");
+        }
+
+        const ngayTn = document.getElementById("logDate").value;
+        const chuKy = document.getElementById("logCycle").value;
+        const hanMoi = calcNextDue(ngayTn, chuKy);
+
+        const newLog = {
+          record_id: genRecordId(),
+          thiet_bi_id: eq.id,
+          tram: eq.tram,
+          ngan_lo: eq.ngan_lo,
+          ten_thiet_bi: eq.ten_thiet_bi,
+          pha_do: phase,
+          ngay_thi_nghiem: ngayTn,
+          chu_ky: chuKy,
+          nguoi_thuc_hien: engineer,
+          nhiet_do_c: document.getElementById("logTemp").value,
+          hang_muc_do: document.getElementById("logTestItem").value.trim(),
+          gia_tri_do: valText,
+          ket_luan: document.getElementById("logResult").value,
+          anh_base64: state.currentPhotoBase64 || "",
+          anh_drive_url: "",
+          ghi_chu: document.getElementById("logNote").value.trim(),
+          han_tn_tiep_theo_moi: hanMoi,
+          synced: false
+        };
+
+        state.logs.unshift(newLog);
+        eq.chu_ky_hien_tai = chuKy;
+        eq.han_tn_tiep_theo = hanMoi;
+        state.config.engineer = engineer;
+
+        saveState();
+        renderAll();
+
+        // Reset input giữ lại tên kỹ sư & thiết bị để đo hạng mục tiếp theo nhanh hơn
+        document.getElementById("logTestItem").value = "";
+        document.getElementById("logValue").value = "";
+        document.getElementById("valPhaA").value = "";
+        document.getElementById("valPhaB").value = "";
+        document.getElementById("valPhaC").value = "";
+        document.getElementById("logNote").value = "";
+        state.currentPhotoBase64 = "";
+        document.getElementById("photoInput").value = "";
+        document.getElementById("photoPreviewWrap").classList.add("hidden");
+
+        showToast("Đã lưu nhật ký vào máy! Bấm Đồng bộ khi có 3G/4G.", "bg-emerald-700");
+      });
+
+      // Add Equipment
+      document.getElementById("equipForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const ngayDd = document.getElementById("eqDate").value || today;
+        const chuKy = document.getElementById("eqCycle").value;
+        const newEq = {
+          id: "TB-" + Date.now(),
+          tram: document.getElementById("eqTram").value.trim(),
+          ngan_lo: document.getElementById("eqBay").value.trim(),
+          loai_thiet_bi: document.getElementById("eqType").value,
+          ten_thiet_bi: document.getElementById("eqName").value.trim(),
+          cau_truc_pha: document.getElementById("eqPhaseStruct").value,
+          cap_dien_ap: document.getElementById("eqVoltage").value.trim(),
+          so_che_tao: document.getElementById("eqSerial").value.trim(),
+          ngay_dong_dien: ngayDd,
+          chu_ky_hien_tai: chuKy,
+          han_tn_tiep_theo: calcNextDue(ngayDd, chuKy),
+          ghi_chu: ""
+        };
+        state.equipments.push(newEq);
+        saveState();
+        renderAll();
+        document.getElementById("equipForm").reset();
+        document.getElementById("eqDate").value = today;
+
+        if (navigator.onLine && state.config.gasUrl) {
+          try {
+            await fetch(state.config.gasUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ action: "add_equipment", equipment: newEq })
+            });
+          } catch (err) {}
+        }
+        showToast(`Đã thêm ${newEq.ten_thiet_bi} (${newEq.cau_truc_pha})!`, "bg-emerald-700");
+      });
+
+      // Search & Filter
+      document.getElementById("equipSearchInput").addEventListener("input", renderEquipList);
+      ["filterTram", "filterBay", "filterCycle", "filterFrom", "filterTo"].forEach(id => {
+        document.getElementById(id).addEventListener("input", renderSearchResults);
+        document.getElementById(id).addEventListener("change", renderSearchResults);
+      });
+
+      // Export CSV
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        const rows = getFilteredLogs();
+        if (rows.length === 0) {
+          showToast("Không có dữ liệu để xuất.", "bg-amber-600");
+          return;
+        }
+        const headers = ["record_id", "tram", "ngan_lo", "ten_thiet_bi", "pha_do", "ngay_thi_nghiem", "chu_ky", "nguoi_thuc_hien", "nhiet_do_c", "hang_muc_do", "gia_tri_do", "ket_luan", "ghi_chu"];
+        const csvLines = [headers.join(",")];
+        rows.forEach(r => {
+          const line = headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",");
+          csvLines.push(line);
+        });
+        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `nhat_ky_thi_nghiem_${today}.csv`;
+        a.click();
+      });
+
+      // View image modal via delegation
+      document.getElementById("searchResultsContainer").addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-view-img");
+        if (!btn) return;
+        const rec = state.logs.find(l => l.record_id === btn.dataset.imgId);
+        if (!rec || !rec.anh_base64) return;
+        document.getElementById("imgModalTitle").textContent = `${rec.tram} - ${rec.ten_thiet_bi} (${rec.hang_muc_do})`;
+        document.getElementById("imgModalSrc").src = rec.anh_base64;
+        document.getElementById("imgModal").classList.remove("hidden");
+      });
+      document.getElementById("btnCloseImgModal").addEventListener("click", () => {
+        document.getElementById("imgModal").classList.add("hidden");
+      });
+
+      // Sync buttons & Settings modal
+      document.getElementById("btnPullSheet").addEventListener("click", pullFromSheet);
+      document.getElementById("btnPushSheet").addEventListener("click", pushToSheet);
+
+      document.getElementById("btnOpenSettings").addEventListener("click", () => {
+        document.getElementById("cfgGasUrl").value = state.config.gasUrl || "";
+        document.getElementById("cfgGeminiKey").value = state.config.geminiKey || "";
+        document.getElementById("lastSyncText").textContent = state.config.lastSync || "Chưa đồng bộ (đang dùng dữ liệu mẫu offline)";
+        document.getElementById("settingsModal").classList.remove("hidden");
+      });
+      document.getElementById("btnCloseSettings").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("hidden");
+      });
+      document.getElementById("btnSaveSettings").addEventListener("click", () => {
+        state.config.gasUrl = document.getElementById("cfgGasUrl").value.trim();
+        state.config.geminiKey = document.getElementById("cfgGeminiKey").value.trim();
+        saveState();
+        document.getElementById("settingsModal").classList.add("hidden");
+        showToast("Đã lưu cấu hình đồng bộ!", "bg-emerald-700");
+      });
+      document.getElementById("btnResetDemo").addEventListener("click", () => {
+        state.equipments = JSON.parse(JSON.stringify(DEFAULT_EQUIPMENTS));
+        state.logs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+        saveState();
+        renderAll();
+        document.getElementById("settingsModal").classList.add("hidden");
+        showToast("Đã khôi phục dữ liệu mẫu.", "bg-teal-700");
+      });
+    });
+  </script>
+</body>
+</html>

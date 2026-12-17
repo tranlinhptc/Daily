@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Biên Bản Công Tác</title>
+<title>Biên Bản Công Tác (Tích hợp AI)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 <script src="https://unpkg.com/pizzip@3.1.4/dist/pizzip.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.37.11/docxtemplater.js"></script>
 <style>
   * { box-sizing: border-box; font-family: Arial, sans-serif; }
   body { background: #f0f2f5; margin: 0; padding: 10px; }
-  .container { max-width: 100%; background: #fff; border-radius: 10px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+  .container { max-width: 100%; background: #fff; border-radius: 10px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
   h1 { color: #c00; text-align: center; font-size: 20px; margin: 0 0 10px; text-transform: uppercase; }
   
   .tabs { display: flex; gap: 5px; margin-bottom: 10px; }
@@ -36,14 +36,37 @@
   .bb-item .info { font-size: 12px; color: #666; }
   .bb-item .actions { margin-top: 5px; display: flex; gap: 5px; }
 
-  #loading { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(255,255,255,0.9); align-items: center; justify-content: center; color: #007bff; font-weight: bold; font-size: 18px; }
+  #loading { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(255,255,255,0.9); align-items: center; justify-content: center; color: #007bff; font-weight: bold; font-size: 18px; flex-direction: column; gap: 10px; }
   .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .toolbar button { flex: 1; min-width: 100px; }
+  
+  /* AI Upload Box */
+  .ai-box { border: 2px dashed #007bff; background: #e6f2ff; border-radius: 8px; padding: 15px; text-align: center; margin-bottom: 15px; }
+  .ai-box input[type="file"] { display: none; }
+  .ai-box label { color: #0056b3; cursor: pointer; margin: 0; display: block; font-size: 14px; }
+  .ai-box .sub-text { font-size: 11px; color: #666; margin-top: 5px; font-weight: normal; }
+  
+  /* Settings Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-content { background: #fff; padding: 20px; border-radius: 8px; max-width: 400px; width: 90%; }
+  .modal-content h3 { margin-top: 0; font-size: 16px; color: #333; }
+  .btn-close-modal { background: #ccc; color: #333; width: 100%; margin-top: 10px; }
+  .warning-box { background: #fff3cd; color: #856404; padding: 10px; border-radius: 4px; font-size: 11px; margin-top: 10px; border: 1px solid #ffeeba; }
+  
+  /* Toast */
+  #toast {
+    display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #333; color: #fff; padding: 10px 18px; border-radius: 20px;
+    font-size: 13px; z-index: 100000; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>📋 BIÊN BẢN</h1>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+    <h1 style="margin: 0; flex: 1; text-align: left;">📋 BIÊN BẢN</h1>
+    <button class="btn-gray btn-sm" onclick="openSettings()" title="Cấu hình AI">⚙️ Cài đặt AI</button>
+  </div>
 
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab(0)">📝 Nhập biên bản</button>
@@ -52,6 +75,17 @@
 
   <!-- TAB 1: NHẬP BIÊN BẢN -->
   <div class="tab-content active" id="tab0">
+    
+    <!-- KHỐI TÍCH HỢP AI -->
+    <div class="ai-box">
+      <input type="file" id="aiFileInput" accept="image/*,application/pdf" onchange="handleFileUpload(event)">
+      <label for="aiFileInput">
+        📸 <b>Upload Ảnh hoặc File PDF (Lệnh công tác)</b><br>
+        <span style="font-size:12px;">Nhấn vào đây để chọn file. AI sẽ tự động đọc và điền Form bên dưới.</span>
+      </label>
+      <div class="sub-text" id="aiStatusText">Hỗ trợ định dạng: JPG, PNG, PDF</div>
+    </div>
+
     <div class="form-group">
       <label>Chỉ huy trực tiếp:</label>
       <select id="chiHuy">
@@ -84,17 +118,17 @@
       <datalist id="diaDiemSuggestions"></datalist>
     </div>
     <div class="form-group">
-      <label>Time PATC:</label>
+      <label>Time PATC (Ngày đăng ký):</label>
       <input type="datetime-local" id="startBB1">
     </div>
     <div class="form-group">
-      <label>Time Hiện trường:</label>
+      <label>Time Hiện trường (Bắt đầu công việc):</label>
       <input type="datetime-local" id="startBB2">
     </div>
     <div style="display: flex; gap: 8px; margin-top: 15px;">
-      <button class="btn-gray" style="flex: 1;" onclick="xoaTrangForm()">🔄 Làm mới Form</button>
-      <button class="btn-orange" style="flex: 1.5;" onclick="xuatWord()">📄 Chỉ Xuất Word</button>
-      <button class="btn-blue" style="flex: 1.5;" onclick="luuSheet()">💾 Chỉ Lưu Sheet</button>
+      <button type="button" class="btn-gray" style="flex: 1;" onclick="xoaTrangForm()">🔄 Làm mới</button>
+      <button type="button" class="btn-orange" style="flex: 1.5;" onclick="xuatWord()">📄 Xuất Word</button>
+      <button type="button" class="btn-blue" style="flex: 1.5;" onclick="luuSheet()">💾 Lưu Sheet</button>
     </div>
   </div>
 
@@ -107,17 +141,38 @@
       </select>
     </div>
     <div class="toolbar">
-      <button class="btn-gray" onclick="taiTuSheet()">🔄 Lịch sử từ Sheet</button>
+      <button type="button" class="btn-gray" onclick="taiTuSheet()">🔄 Lịch sử từ Sheet</button>
     </div>
     <div id="danhSachBB"></div>
   </div>
 </div>
 
-<div id="loading">⏳ Đang xử lý...</div>
+<!-- MODAL CÀI ĐẶT API KEY -->
+<div id="settingsModal" class="modal">
+  <div class="modal-content">
+    <h3>⚙️ Cấu hình Gemini AI</h3>
+    <div class="form-group">
+      <label>Gemini API Key (Lấy từ Google AI Studio):</label>
+      <input type="password" id="inputGeminiKey" placeholder="AQ.Ab8..." style="width: 100%; padding: 8px;">
+      <p style="font-size: 11px; color: #666; margin-top: 5px;">Key được lưu an toàn trong trình duyệt của anh.</p>
+    </div>
+    <div class="warning-box">
+      ⚠️ <b>Cảnh báo bảo mật:</b> Không public file HTML này lên mạng (Github Pages, Hosting...) vì API Key có thể bị người khác xem trộm qua F12. Chỉ dùng nội bộ trên máy tính cá nhân.
+    </div>
+    <button type="button" class="btn-blue" onclick="saveSettings()" style="width: 100%; margin-top: 10px;">Lưu Cấu Hình</button>
+    <button type="button" class="btn-close-modal" onclick="closeSettings()">Đóng</button>
+  </div>
+</div>
+
+<div id="loading">
+  <div>⏳ Đang xử lý...</div>
+  <div style="font-size: 13px; color: #666; font-weight: normal;" id="loadingMsg">Vui lòng chờ trong giây lát</div>
+</div>
+
+<div id="toast"></div>
 
 <script>
 // ========== CẤU HÌNH ==========
-// THAY LINK WEB APP MỚI CỦA ANH VÀO ĐÂY SAU KHI DEPLOY LẠI CODE.GS
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzxO2dgiHOGiWS880ghwHWimdL7oQ20jhTGAH0mKB-otFcm9J0zsL--_OId8CrqLIXl/exec";
 const ID_TEMPLATE_BB1 = "1Gj1PDFAHWeKG_2PCod4dLKHvXxq5xf6u";
 const DS_NV = ["Nguyễn Hữu Kính", "Hoàng Trần Quản Trọng", "Ngô Văn Quang", "Trần Văn Hoàng", "Kim Văn Quỳnh", "Hồ Văn Huy", "Lê Hữu Anh", "Trần Phuc Linh", "Tạ Quốc Đạt", "Võ Ngọc Sơn", "Nguyễn Xuân Khánh", "Đoàn Hoàng Quang Định", "Võ Văn Sỹ", "Lưu Đức Minh", "Nguyễn Hữu Đạt", "Nguyễn Mạnh Hoà", "Bùi Thị Thu Thảo"];
@@ -126,7 +181,8 @@ const DS_NV = ["Nguyễn Hữu Kính", "Hoàng Trần Quản Trọng", "Ngô Vă
 let dbPhobien = JSON.parse(localStorage.getItem('db_phobien') || '{"items":[]}');
 if (!dbPhobien.items) dbPhobien.items = [];
 let nguoiTam = [];
-let currentEditingId = null; // Bổ sung biến quan trọng để phân biệt Form cũ hay mới
+let currentEditingId = null; 
+let geminiApiKey = localStorage.getItem('gemini_api_key') || "";
 
 // ========== HELPERS ==========
 function getShortName(full) {
@@ -140,8 +196,21 @@ function getShortName(full) {
 }
 function displayName(full) { return "Mr." + getShortName(full); }
 function genId() { return 'pb_' + Date.now() + '_' + Math.random().toString(36).substr(2,5); }
-function showLoading(msg) { document.getElementById("loading").innerText = msg; document.getElementById("loading").style.display = "flex"; }
+function showLoading(msg) { document.getElementById("loadingMsg").innerText = msg; document.getElementById("loading").style.display = "flex"; }
 function hideLoading() { document.getElementById("loading").style.display = "none"; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2500);
+}
+
+function getDefaultDateTime() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+}
 
 function formatDT(s) {
   if(!s) return "";
@@ -153,6 +222,154 @@ function formatDate(s) {
   if(!s) return "";
   let d = new Date(s);
   return `ngày ${('0'+d.getDate()).slice(-2)} tháng ${('0'+(d.getMonth()+1)).slice(-2)} năm ${d.getFullYear()}`;
+}
+
+// ========== CÀI ĐẶT API KEY ==========
+function openSettings() {
+  document.getElementById('inputGeminiKey').value = geminiApiKey;
+  document.getElementById('settingsModal').style.display = 'flex';
+}
+function closeSettings() {
+  document.getElementById('settingsModal').style.display = 'none';
+}
+function saveSettings() {
+  geminiApiKey = document.getElementById('inputGeminiKey').value.trim();
+  localStorage.setItem('gemini_api_key', geminiApiKey);
+  showToast("Đã lưu API Key!");
+  closeSettings();
+}
+
+// ========== XỬ LÝ AI (FILE/ẢNH) ==========
+async function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!geminiApiKey) {
+    alert("Vui lòng bấm ⚙️ Cài đặt AI để nhập Gemini API Key trước!");
+    openSettings();
+    return;
+  }
+
+  showLoading("AI đang đọc file và trích xuất thông tin...");
+  const statusText = document.getElementById('aiStatusText');
+  statusText.innerText = "⏳ Đang xử lý: " + file.name;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const base64Data = e.target.result.split(',')[1];
+      
+      let mimeType = file.type;
+      if (file.name.toLowerCase().endsWith('.pdf')) mimeType = "application/pdf";
+      if (file.name.toLowerCase().endsWith('.png')) mimeType = "image/png";
+      if (file.name.toLowerCase().endsWith('.jpg') || file.name.toLowerCase().endsWith('.jpeg')) mimeType = "image/jpeg";
+
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+      
+      const prompt = `Bạn là trợ lý ảo chuyên xử lý văn bản ngành điện.
+Hãy đọc tài liệu (hình ảnh hoặc PDF) đính kèm và trích xuất các thông tin sau:
+1. "noiDung": Nội dung công việc (thường nằm ở mục '1. Nội dung công việc:').
+2. "diaDiem": Địa điểm tiến hành công việc (thường nằm ở mục '2. Địa điểm...').
+3. "soGDKCT": Số giấy đăng ký công tác (thường ở dòng "Số: 292/ĐK-TNLĐ" hoặc tương tự). Chỉ lấy phần số và ký hiệu (VD: "292/ĐK-TNLĐ").
+4. "ngayDangKy": Ngày đăng ký trên văn bản (thường là ngày ký/ngày lập văn bản hoặc ngày ghi ở đầu/cuối văn bản). Định dạng BẮT BUỘC là YYYY-MM-DDTHH:mm (nếu chỉ có ngày thì lấy 08:00).
+5. "thoiGianBatDau": Thời gian bắt đầu tiến hành công việc (mục "4. Thời gian tiến hành công việc: Bắt đầu: ..."). Định dạng BẮT BUỘC là YYYY-MM-DDTHH:mm.
+6. "chiHuy": Tên của người Chỉ huy trực tiếp (chỉ lấy tên, không lấy chức vụ).
+7. "nhanVien": Mảng danh sách tên các Nhân viên đơn vị công tác.
+
+LƯU Ý QUAN TRỌNG:
+- TUYỆT ĐỐI KHÔNG lấy những người có chức danh "Lái xe" hoặc "Tài xế" vào mảng nhân viên.
+- Chỉ trả về DUY NHẤT một chuỗi JSON hợp lệ, không giải thích, không có markdown (không có \`\`\`json).
+- Nếu không tìm thấy thông tin nào, hãy để chuỗi rỗng "" hoặc mảng rỗng [].`;
+
+      const body = {
+        contents: [{
+          parts: [
+            { text: prompt },
+            { inline_data: { mime_type: mimeType, data: base64Data } }
+          ]
+        }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
+      };
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json", 
+          "x-goog-api-key": geminiApiKey 
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        const errorMsg = errorData.error?.message || res.statusText;
+        throw new Error(`Mã lỗi ${res.status}: ${errorMsg}`);
+      }
+
+      const data = await res.json();
+      const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      
+      const cleanJsonStr = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(cleanJsonStr);
+      
+      // ĐIỀN DỮ LIỆU VÀO FORM
+      if (parsed.soGDKCT) document.getElementById('stt').value = parsed.soGDKCT;
+      if (parsed.noiDung) document.getElementById('noiDung').value = parsed.noiDung;
+      if (parsed.diaDiem) document.getElementById('diaDiem').value = parsed.diaDiem;
+      
+      // Start 1: Ngày đăng ký
+      if (parsed.ngayDangKy) {
+        document.getElementById('startBB1').value = parsed.ngayDangKy;
+      }
+      // Start 2: Thời gian bắt đầu tiến hành công việc
+      if (parsed.thoiGianBatDau) {
+        document.getElementById('startBB2').value = parsed.thoiGianBatDau;
+      }
+
+      // Xử lý Chỉ huy
+      if (parsed.chiHuy) {
+        const selectCH = document.getElementById('chiHuy');
+        for (let opt of selectCH.options) {
+          if (opt.value.toLowerCase().includes(parsed.chiHuy.toLowerCase()) || parsed.chiHuy.toLowerCase().includes(opt.value.toLowerCase())) {
+            selectCH.value = opt.value; break;
+          }
+        }
+      }
+
+      // Xử lý Nhân viên (Tự động tích chọn vào Chip)
+      if (parsed.nhanVien && Array.isArray(parsed.nhanVien)) {
+        nguoiTam = [];
+        parsed.nhanVien.forEach(tenAI => {
+          const match = DS_NV.find(tenGoc => 
+            tenGoc.toLowerCase().includes(tenAI.toLowerCase()) || 
+            tenAI.toLowerCase().includes(tenGoc.toLowerCase()) ||
+            removeAccents(tenGoc).toLowerCase().includes(removeAccents(tenAI).toLowerCase())
+          );
+          if (match && !nguoiTam.includes(match)) {
+            nguoiTam.push(match);
+          }
+        });
+        renderChips();
+      }
+
+      saveLocal();
+      statusText.innerText = "✅ Đã trích xuất xong từ: " + file.name;
+      showToast("✅ AI đã đọc xong và điền vào Form!");
+      
+    } catch (err) {
+      console.error(err);
+      alert("❌ Lỗi AI: " + err.message);
+      statusText.innerText = "❌ Lỗi đọc file. Thử lại!";
+    } finally {
+      hideLoading();
+      document.getElementById('aiFileInput').value = "";
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeAccents(str) {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 }
 
 // ========== TẢI FILE ==========
@@ -213,15 +430,34 @@ function restoreLocal() {
   } catch(e) {}
 }
 
+// ========== LÀM MỚI FORM (KHÔNG DÙNG CONFIRM) ==========
 function xoaTrangForm() {
-  if(!confirm("Bạn muốn xóa trắng Form để nhập Biên bản mới?")) return;
   currentEditingId = null;
+  
   document.getElementById('stt').value = '';
   document.getElementById('noiDung').value = '';
   document.getElementById('diaDiem').value = '';
+  
+  // Đặt lại chỉ huy về mặc định
+  document.getElementById('chiHuy').selectedIndex = 0;
+  
+  // Đặt lại thời gian về hiện tại
+  const nowStr = getDefaultDateTime();
+  document.getElementById('startBB1').value = nowStr;
+  document.getElementById('startBB2').value = nowStr;
+  
+  // Bỏ chọn toàn bộ nhân viên
   nguoiTam = [];
   renderChips();
+  
+  // Reset khu vực AI
+  const aiInput = document.getElementById('aiFileInput');
+  if (aiInput) aiInput.value = '';
+  const aiStatus = document.getElementById('aiStatusText');
+  if (aiStatus) aiStatus.innerText = 'Hỗ trợ định dạng: JPG, PNG, PDF';
+  
   saveLocal();
+  showToast("🔄 Đã làm mới toàn bộ Form!");
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -302,9 +538,8 @@ async function xuatWord() {
   }
 
   showLoading("Đang tạo file Word...");
-// Sort theo thứ tự DS_NV trước khi map
-const dsSapXep = [...nguoiTam].sort((a, b) => DS_NV.indexOf(a) - DS_NV.indexOf(b));
-let tv = dsSapXep.map((ten, idx) => ({ stt: idx + 1, ho_ten: ten, nhiem_vu: noiDung }));
+  const dsSapXep = [...nguoiTam].sort((a, b) => DS_NV.indexOf(a) - DS_NV.indexOf(b));
+  let tv = dsSapXep.map((ten, idx) => ({ stt: idx + 1, ho_ten: ten, nhiem_vu: noiDung }));
  
   let dataToRender = {
     stt: stt,
@@ -326,42 +561,17 @@ let tv = dsSapXep.map((ten, idx) => ({ stt: idx + 1, ho_ten: ten, nhiem_vu: noiD
     const bytes1 = new Uint8Array(binary1.length);
     for (let i = 0; i < binary1.length; i++) bytes1[i] = binary1.charCodeAt(i);
 
-    // Bước 1: Mở zip template
     const zip = new PizZip(bytes1.buffer);
+    const filesToRemove = ['docProps/thumbnail.jpeg','docProps/thumbnail.png','docProps/thumbnail.emf','docProps/thumbnail.wmf'];
+    filesToRemove.forEach(fname => { if (zip.files[fname]) delete zip.files[fname]; });
 
-    // Bước 2: XÓA CÁC FILE RÁC không cần thiết (giảm size đáng kể)
-    // Chỉ xóa những file KHÔNG ảnh hưởng đến nội dung văn bản
-    const filesToRemove = [
-      'docProps/thumbnail.jpeg',
-      'docProps/thumbnail.png',
-      'docProps/thumbnail.emf',
-      'docProps/thumbnail.wmf'
-    ];
-    filesToRemove.forEach(fname => {
-      if (zip.files[fname]) {
-        delete zip.files[fname];
-      }
-    });
-
-    // Bước 3: Render dữ liệu vào template
-    const doc1 = new window.docxtemplater(zip, {
-      paragraphLoop: true,
-      linebreaks: true,
-      nullGetter: () => ""
-    });
+    const doc1 = new window.docxtemplater(zip, { paragraphLoop: true, linebreaks: true, nullGetter: () => "" });
     doc1.render(dataToRender);
 
-    // Bước 4: Generate blob với NÉN TỐI ĐA
-    // - compression: DEFLATE (dùng thuật toán nén)
-    // - compressionOptions.level: 9 (mức nén cao nhất, 1-9)
     const outZip = doc1.getZip();
-
-    // Nén lại từng file XML bên trong với level cao
     Object.keys(outZip.files).forEach(fname => {
       const f = outZip.files[fname];
-      // Chỉ nén các file XML và text (không nén ảnh đã nén sẵn)
-      if (fname.endsWith('.xml') || fname.endsWith('.rels') ||
-          fname.endsWith('.txt') || fname.endsWith('.json')) {
+      if (fname.endsWith('.xml') || fname.endsWith('.rels') || fname.endsWith('.txt') || fname.endsWith('.json')) {
         if (f._data && f._data.length > 0) {
           f.options = f.options || {};
           f.options.compression = 'DEFLATE';
@@ -373,39 +583,17 @@ let tv = dsSapXep.map((ten, idx) => ({ stt: idx + 1, ho_ten: ten, nhiem_vu: noiD
     const blob1 = outZip.generate({
       type: "blob",
       mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      compression: "DEFLATE",
-      compressionOptions: { level: 9 },
-      platform: "DOS"  // Tương thích tốt hơn với Word
+      compression: "DEFLATE", compressionOptions: { level: 9 }, platform: "DOS"
     });
 
     hideLoading();
-
-    // Log kích thước để kiểm tra
-    console.log(`Template gốc: ${(bytes1.length / 1024).toFixed(1)} KB`);
-    console.log(`File xuất:    ${(blob1.size / 1024).toFixed(1)} KB`);
-
     downloadBlob(blob1, `${stt}. Pho bien truoc cong tac.docx`);
   } catch (e) {
     hideLoading();
     alert("Lỗi xuất Word: " + e.message);
   }
 }
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    if (document.body.contains(a)) document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }, 10000);
-}
- 
+
 function luuSheet() {
   const stt = document.getElementById('stt').value.trim();
   const noiDungRaw = document.getElementById('noiDung').value;
@@ -421,82 +609,17 @@ function luuSheet() {
 
   showLoading("Đang lưu dữ liệu lên Google Sheet...");
 
-  // ===== XÁC ĐỊNH itemId VÀ existingIdx =====
   let itemId = currentEditingId;
   let existingIdx = -1;
 
   if (itemId) {
-    // Đang sửa 1 item có sẵn (đã load từ danh sách)
     existingIdx = dbPhobien.items.findIndex(x => x.id === itemId);
   } else {
-    // Chưa chọn item nào -> kiểm tra STT đã tồn tại trong local chưa
     existingIdx = dbPhobien.items.findIndex(x => String(x.stt).trim() === String(stt).trim());
-    if (existingIdx > -1) {
-      // STT trùng -> dùng lại ID cũ để ghi đè
-      itemId = dbPhobien.items[existingIdx].id;
-    } else {
-      // STT mới -> tạo ID mới
-      itemId = genId();
-    }
+    if (existingIdx > -1) itemId = dbPhobien.items[existingIdx].id;
+    else itemId = genId();
   }
 
-  // Giữ nguyên ngayTao gốc nếu đang update
-  let ngayTaoGoc = new Date().toLocaleString('vi-VN');
-  if (existingIdx > -1) ngayTaoGoc = dbPhobien.items[existingIdx].ngayTao;
-
-  const item = {
-    id: itemId,
-    ngayTao: ngayTaoGoc,
-    stt: stt,
-    chiHuy: chiHuy,
-    nhanVien: [...nguoiTam],
-    noiDung: noiDungRaw,
-    diaDiem: diaDiem,
-    timePATC: formatDT(start1),
-    timeHienTruong: formatDT(start2),
-    thoiGianTao: new Date().toISOString()
-  };
-
-  if (existingIdx > -1) {
-    // Update item cũ
-    dbPhobien.items[existingIdx] = item;
-  } else {
-    // Thêm mới
-    dbPhobien.items.push(item);
-  }
-
-  localStorage.setItem('db_phobien', JSON.stringify(dbPhobien));
-  currentEditingId = item.id;
-  saveLocal();
-
-  guiLenSheet(item, (ok) => {
-    hideLoading();
-    if (ok) {
-      alert("✅ Đã lưu!");
-      switchTab(1);
-    } else {
-      alert("⚠️ Lỗi mạng. Dữ liệu đã lưu tạm trên máy.");
-    }
-  });
-}
-
- // ==================== 2. CHỈ LƯU SHEET ====================
-function luusheetcu() {
-  const stt = document.getElementById('stt').value.trim();
-  const noiDungRaw = document.getElementById('noiDung').value;
-  const start1 = document.getElementById('startBB1').value;
-  const start2 = document.getElementById('startBB2').value;
-  const chiHuy = document.getElementById('chiHuy').value;
-  const diaDiem = document.getElementById('diaDiem').value.trim();
-
-  if (!stt || !noiDungRaw || !start1 || !start2 || nguoiTam.length === 0) {
-    alert("Vui lòng điền đủ thông tin, Số GĐKCT và chọn ít nhất 1 nhân viên!"); return;
-  }
-
-  showLoading("Đang lưu dữ liệu lên Google Sheet...");
-
-  const itemId = currentEditingId || genId();
-  const existingIdx = dbPhobien.items.findIndex(x => x.id === itemId);
   let ngayTaoGoc = new Date().toLocaleString('vi-VN');
   if (existingIdx > -1) ngayTaoGoc = dbPhobien.items[existingIdx].ngayTao;
 
@@ -506,9 +629,9 @@ function luusheetcu() {
     timePATC: formatDT(start1), timeHienTruong: formatDT(start2), thoiGianTao: new Date().toISOString()
   };
 
-  if (existingIdx > -1) dbPhobien.items[existingIdx] = item; 
+  if (existingIdx > -1) dbPhobien.items[existingIdx] = item;
   else dbPhobien.items.push(item);
-  
+
   localStorage.setItem('db_phobien', JSON.stringify(dbPhobien));
   currentEditingId = item.id;
   saveLocal();
@@ -516,7 +639,7 @@ function luusheetcu() {
   guiLenSheet(item, (ok) => {
     hideLoading();
     if (ok) {
-      alert("✅ Đã lưu dữ liệu thành công!");
+      alert("✅ Đã lưu!");
       switchTab(1);
     } else {
       alert("⚠️ Lỗi mạng. Dữ liệu đã lưu tạm trên máy.");
@@ -565,29 +688,28 @@ function renderDanhSach() {
       <h4>📄 Số GĐKCT: ${item.stt}</h4>
       <div class="info">👤 Chỉ huy: <b>${item.chiHuy}</b><br>📍Vị trí: ${item.diaDiem}</div>
       <div class="actions">
-        <button class="btn-sm btn-blue" onclick="loadVaoForm('${item.id}')">📝 Load vào form</button>
-        <button class="btn-sm btn-red" onclick="xoaLocal('${item.id}')">🗑 Xóa Local</button>
+        <button type="button" class="btn-sm btn-blue" onclick="loadVaoForm('${item.id}')">📝 Load vào form</button>
+        <button type="button" class="btn-sm btn-red" onclick="xoaLocal('${item.id}')">🗑 Xóa Local</button>
       </div>
     </div>
   `).join('');
 }
 
+// XÓA LOCAL KHÔNG DÙNG CONFIRM
 function xoaLocal(id) {
-  if (confirm("Chỉ xóa dòng này trên trình duyệt hiện tại? (Dữ liệu trên Sheet vẫn được giữ nguyên)")) {
-    dbPhobien.items = dbPhobien.items.filter(x => x.id !== id);
-    localStorage.setItem('db_phobien', JSON.stringify(dbPhobien));
-    if(currentEditingId === id) xoaTrangForm();
-    renderLocThang();
-    renderDanhSach();
-  }
+  dbPhobien.items = dbPhobien.items.filter(x => x.id !== id);
+  localStorage.setItem('db_phobien', JSON.stringify(dbPhobien));
+  if(currentEditingId === id) xoaTrangForm();
+  renderLocThang();
+  renderDanhSach();
+  showToast("🗑 Đã xóa trên trình duyệt!");
 }
 
 function loadVaoForm(id) {
   const item = dbPhobien.items.find(x => x.id === id);
   if (!item) return;
   
-  currentEditingId = id; // Ghi nhớ ID đang sửa
-  
+  currentEditingId = id; 
   document.getElementById('chiHuy').value = item.chiHuy;
   document.getElementById('stt').value = item.stt;
   document.getElementById('noiDung').value = item.noiDung;
@@ -625,10 +747,9 @@ async function taiTuSheet() {
 
 window.onload = function() {
   renderChips(); restoreLocal();
-  const now = new Date();
-  const defaultDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  if (!document.getElementById('startBB1').value) document.getElementById('startBB1').value = defaultDate;
-  if (!document.getElementById('startBB2').value) document.getElementById('startBB2').value = defaultDate;
+  const nowStr = getDefaultDateTime();
+  if (!document.getElementById('startBB1').value) document.getElementById('startBB1').value = nowStr;
+  if (!document.getElementById('startBB2').value) document.getElementById('startBB2').value = nowStr;
 };
 </script>
 </body>

@@ -264,7 +264,7 @@ async function handleFileUpload(event) {
       if (file.name.toLowerCase().endsWith('.png')) mimeType = "image/png";
       if (file.name.toLowerCase().endsWith('.jpg') || file.name.toLowerCase().endsWith('.jpeg')) mimeType = "image/jpeg";
 
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent";
       
       const prompt = `Bạn là trợ lý ảo chuyên xử lý văn bản ngành điện.
 Hãy đọc tài liệu (hình ảnh hoặc PDF) đính kèm và trích xuất các thông tin sau:
